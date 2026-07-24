@@ -55,10 +55,27 @@ func collectLocal(ctx context.Context, h hosts.Host, runner CommandRunner) (*Sna
 	}, nil
 }
 
-// collectRemote fetches a cmdcenter-style JSON snapshot from TelemetryURL.
-// It adapts the remote shape into our Snapshot type (best-effort).
 func collectRemote(ctx context.Context, h hosts.Host) (*Snapshot, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, h.TelemetryURL, nil)
+	body, err := fetchTelemetryBody(ctx, h.TelemetryURL)
+	if err != nil {
+		return nil, err
+	}
+	snap, err := adaptRemoteSnapshot(body, h)
+	if err == nil {
+		return snap, nil
+	}
+	if alt := telemetrySnapshotURL(h.TelemetryURL); alt != "" && alt != h.TelemetryURL {
+		body, ferr := fetchTelemetryBody(ctx, alt)
+		if ferr != nil {
+			return nil, err
+		}
+		return adaptRemoteSnapshot(body, h)
+	}
+	return nil, err
+}
+
+func fetchTelemetryBody(ctx context.Context, url string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -70,11 +87,18 @@ func collectRemote(ctx context.Context, h hosts.Host) (*Snapshot, error) {
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("telemetry url returned %d", resp.StatusCode)
 	}
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
+	return io.ReadAll(resp.Body)
+}
+
+func telemetrySnapshotURL(raw string) string {
+	u := strings.TrimSpace(raw)
+	if u == "" {
+		return ""
 	}
-	return adaptRemoteSnapshot(body, h)
+	if strings.Contains(u, "/api/snapshot") {
+		return u
+	}
+	return strings.TrimRight(u, "/") + "/api/snapshot"
 }
 
 // remoteSnapshot mirrors the cmdcenter JSON shape we adapt from.

@@ -2,6 +2,8 @@ package telemetry
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
@@ -146,5 +148,55 @@ func TestAdaptRemoteSnapshot(t *testing.T) {
 	}
 	if len(snap.Disks) != 1 || snap.Disks[0].Mountpoint != "/" {
 		t.Fatalf("disks wrong: %+v", snap.Disks)
+	}
+}
+
+func TestTelemetrySnapshotURL(t *testing.T) {
+	cases := []struct {
+		in, want string
+	}{
+		{"", ""},
+		{"https://agent-helper.example:9800/", "https://agent-helper.example:9800/api/snapshot"},
+		{"https://agent-helper.example:9800", "https://agent-helper.example:9800/api/snapshot"},
+		{"https://agent-helper.example:9800/api/snapshot", "https://agent-helper.example:9800/api/snapshot"},
+		{"https://agent-helper.example:9800/api/snapshot/", "https://agent-helper.example:9800/api/snapshot/"},
+	}
+	for _, c := range cases {
+		got := telemetrySnapshotURL(c.in)
+		if got != c.want {
+			t.Errorf("telemetrySnapshotURL(%q) = %q, want %q", c.in, got, c.want)
+		}
+	}
+}
+
+func TestCollectRemote_FallsBackToAPISnapshot(t *testing.T) {
+	htmlHits := 0
+	jsonHits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/":
+			htmlHits++
+			w.Header().Set("Content-Type", "text/html")
+			_, _ = w.Write([]byte("<html><body>cmdcenter ui</body></html>"))
+		case "/api/snapshot":
+			jsonHits++
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"host":{"hostname":"agent-helper","cpus":16},"containers":[],"disks":[]}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	h := hosts.Host{ID: "remote", Name: "Remote", TelemetryURL: srv.URL + "/"}
+	snap, err := collectRemote(context.Background(), h)
+	if err != nil {
+		t.Fatalf("collectRemote: %v", err)
+	}
+	if snap.HostInfo.Hostname != "agent-helper" {
+		t.Fatalf("hostname = %q", snap.HostInfo.Hostname)
+	}
+	if htmlHits != 1 || jsonHits != 1 {
+		t.Fatalf("hits html=%d json=%d, want 1 each", htmlHits, jsonHits)
 	}
 }

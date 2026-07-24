@@ -41,7 +41,7 @@ dokku: {}
 #     ssh_port: 22
 #     # ssh_key_path: /var/lib/pruvon/.ssh/id_ed25519
 #     # Optional cmdcenter telemetry endpoint (best-effort HTTP GET):
-#     # telemetry_url: https://agent-helper.tail224847.ts.net:9800/
+#     # telemetry_url: https://agent-helper.tail224847.ts.net:9800/api/snapshot
 #     enabled: true
 #   - id: dokku-prod
 #     name: Dokku Prod
