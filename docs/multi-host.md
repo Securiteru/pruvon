@@ -26,7 +26,7 @@ hosts:
     ssh_host: 100.73.253.25
     ssh_port: 22
     # Optional: cmdcenter snapshot URL (Tailscale Serve)
-    # telemetry_url: https://agent-helper.tail224847.ts.net:9800/
+    # telemetry_url: https://agent-helper.tail224847.ts.net:9800/api/snapshot
     enabled: true
 
   - id: dokku-prod
@@ -59,14 +59,14 @@ sudo systemctl restart pruvon
 - Use either:
   - an SSH agent with keys loaded, or
   - `ssh_key_path` pointing at a private key readable by the Pruvon user.
-- Remote user needs permission to run `dokku` and `docker` (dokku group membership or passwordless sudo for those binaries).
+- Remote SSH runner always wraps commands as `sudo -n docker ...` and `sudo -n -u dokku dokku ...` (passwordless sudo; not docker-group membership).
 - BatchMode is forced (`-o BatchMode=yes`); password prompts will fail.
 
 Test from the Pruvon host:
 
 ```bash
-ssh -o BatchMode=yes azureuser@100.73.253.25 'dokku version'
-ssh -o BatchMode=yes root@100.100.104.101 'dokku version'
+ssh -o BatchMode=yes azureuser@100.73.253.25 'sudo -n -u dokku dokku version'
+ssh -o BatchMode=yes -p 2222 azureuser@100.100.104.101 'sudo -n docker ps'
 ```
 
 ## API
@@ -99,7 +99,7 @@ Or pass `?host=dokku-prod` once; middleware will set the cookie.
 
 **Never included:** env vars, secrets, container labels, or config blobs.
 
-Optional `telemetry_url` on a host config points at a cmdcenter-style HTTP endpoint. When set, Pruvon GETs that URL first (best-effort) and adapts the JSON. On failure it falls back to docker CLI via the runner.
+Optional `telemetry_url` on a host config points at a cmdcenter-style HTTP endpoint (`.../api/snapshot`). When set, Pruvon GETs that URL first (best-effort) and adapts the JSON. If the base URL returns non-JSON HTML, it retries `.../api/snapshot`. On failure it falls back to docker CLI via the runner.
 
 ## UI
 
