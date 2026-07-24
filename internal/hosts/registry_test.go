@@ -177,3 +177,44 @@ func TestShellQuote(t *testing.T) {
 		t.Fatalf("apostrophe quote = %q", q)
 	}
 }
+
+func TestWrapRemoteCommand_DockerUsesSudoN(t *testing.T) {
+	got := wrapRemoteCommand("docker", "ps", "-a")
+	want := "sudo -n docker ps -a"
+	if got != want {
+		t.Fatalf("wrapRemoteCommand(docker) = %q, want %q", got, want)
+	}
+}
+
+func TestWrapRemoteCommand_DokkuUsesSudoNUserDokku(t *testing.T) {
+	got := wrapRemoteCommand("dokku", "apps:list")
+	want := "sudo -n -u dokku dokku apps:list"
+	if got != want {
+		t.Fatalf("wrapRemoteCommand(dokku) = %q, want %q", got, want)
+	}
+}
+
+func TestWrapRemoteCommand_OtherCommandsUnchanged(t *testing.T) {
+	got := wrapRemoteCommand("uname", "-a")
+	want := "uname -a"
+	if got != want {
+		t.Fatalf("wrapRemoteCommand(uname) = %q, want %q", got, want)
+	}
+}
+
+func TestWrapRemoteCommand_QuotesArgs(t *testing.T) {
+	got := wrapRemoteCommand("docker", "ps", "--format", "{{json .}}")
+	want := "sudo -n docker ps --format '{{json .}}'"
+	if got != want {
+		t.Fatalf("wrapRemoteCommand quoted = %q, want %q", got, want)
+	}
+}
+
+func TestSSHRunner_RemoteCommandDelegates(t *testing.T) {
+	r := NewSSHRunner(Host{SSHUser: "azureuser", SSHHost: "100.100.104.101", SSHPort: 2222})
+	got := r.remoteCommand("docker", "stats", "--no-stream")
+	want := "sudo -n docker stats --no-stream"
+	if got != want {
+		t.Fatalf("remoteCommand = %q, want %q", got, want)
+	}
+}

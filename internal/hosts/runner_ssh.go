@@ -94,20 +94,19 @@ func (r *SSHRunner) baseSSHArgs() []string {
 }
 
 func (r *SSHRunner) remoteCommand(command string, args ...string) string {
-	// dokku / docker: invoke the binary directly (no local sudo wrapper).
-	// Remote hosts typically run as a user with dokku group membership or passwordless sudo.
-	if command == "dokku" || command == "docker" {
-		parts := make([]string, 0, 1+len(args))
-		parts = append(parts, shellQuote(command))
-		for _, a := range args {
-			parts = append(parts, shellQuote(a))
-		}
-		return strings.Join(parts, " ")
-	}
+	return wrapRemoteCommand(command, args...)
+}
 
-	// Other commands: run via remote shell so pipes/redirects still work if needed.
-	parts := make([]string, 0, 1+len(args))
-	parts = append(parts, shellQuote(command))
+func wrapRemoteCommand(command string, args ...string) string {
+	parts := make([]string, 0, 4+len(args))
+	switch command {
+	case "docker":
+		parts = append(parts, "sudo", "-n", "docker")
+	case "dokku":
+		parts = append(parts, "sudo", "-n", "-u", "dokku", "dokku")
+	default:
+		parts = append(parts, shellQuote(command))
+	}
 	for _, a := range args {
 		parts = append(parts, shellQuote(a))
 	}
