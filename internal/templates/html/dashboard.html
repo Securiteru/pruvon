@@ -273,6 +273,29 @@
     </div>
 
     <div class="space-y-5">
+    <div x-data="{
+        tele: null,
+        async loadTele() {
+            try {
+                const r = await fetch('/api/telemetry', { credentials: 'same-origin' });
+                if (r.ok) this.tele = await r.json();
+            } catch (e) {}
+        }
+    }" x-init="loadTele(); setInterval(() => loadTele(), 15000)"
+         class="rounded-md border border-border bg-card px-4 py-3"
+         x-show="tele"
+         x-cloak>
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+            <span class="font-medium text-text-primary" x-text="(tele && tele.host_name) || (tele && tele.host_id) || 'host'"></span>
+            <span class="text-text-secondary">CPU <span class="font-mono text-text-primary" x-text="tele && tele.host ? tele.host.cpu_percent.toFixed(1) + '%' : '—'"></span></span>
+            <span class="text-text-secondary">Mem <span class="font-mono text-text-primary" x-text="tele && tele.host ? tele.host.mem_percent.toFixed(1) + '%' : '—'"></span></span>
+            <span class="text-text-secondary">Load <span class="font-mono text-text-primary" x-text="tele && tele.host ? tele.host.load1.toFixed(2) : '—'"></span></span>
+            <span class="text-text-secondary">Containers <span class="font-mono text-text-primary" x-text="tele && tele.containers ? tele.containers.length : '—'"></span></span>
+            <template x-if="tele && tele.disks && tele.disks.length">
+                <span class="text-text-secondary">Disk <span class="font-mono text-text-primary" x-text="tele.disks[0].percent.toFixed(1) + '% ' + tele.disks[0].mountpoint"></span></span>
+            </template>
+        </div>
+    </div>
     <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
             <h1 class="text-lg font-semibold text-text-primary">Dashboard</h1>
