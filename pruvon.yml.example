@@ -28,6 +28,35 @@ pruvon:
 # Reserved for future Dokku-specific settings.
 dokku: {}
 
+# Multi-host Dokku control (Securiteru fork).
+# When omitted or empty, Pruvon uses a single implicit local host (id=local).
+# Uncomment to control multiple Dokku hosts from one Pruvon instance over Tailscale SSH.
+#
+# hosts:
+#   - id: agent-helper
+#     name: Agent Helper
+#     mode: ssh
+#     ssh_user: azureuser
+#     ssh_host: 100.73.253.25
+#     ssh_port: 22
+#     # ssh_key_path: /var/lib/pruvon/.ssh/id_ed25519
+#     # Optional cmdcenter telemetry endpoint (best-effort HTTP GET):
+#     # telemetry_url: https://agent-helper.tail224847.ts.net:9800/
+#     enabled: true
+#   - id: dokku-prod
+#     name: Dokku Prod
+#     mode: ssh
+#     ssh_user: root
+#     ssh_host: 100.100.104.101
+#     ssh_port: 22
+#     # ssh_key_path: /var/lib/pruvon/.ssh/id_ed25519
+#     enabled: true
+#   # Local host when Pruvon is installed on a Dokku machine:
+#   # - id: local
+#   #   name: Local
+#   #   mode: local
+#   #   enabled: true
+
 # Legacy or reserved section. Leave as null unless you know you need it.
 server: null
 
