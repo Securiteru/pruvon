@@ -35,6 +35,24 @@ type Config struct {
 	Dokku  struct{}      `yaml:"dokku"`
 	Server *ServerConfig `yaml:"server" json:"server"`
 	Backup *BackupConfig `yaml:"backup" json:"backup"`
+	// Hosts lists Dokku control targets. Empty/nil → single implicit local host.
+	Hosts []HostConfig `yaml:"hosts,omitempty" json:"hosts,omitempty"`
+}
+
+// HostConfig describes a Dokku host that Pruvon can control.
+// Mode is "local" (run dokku via sudo on this machine) or "ssh" (system ssh).
+type HostConfig struct {
+	ID           string   `yaml:"id" json:"id"`
+	Name         string   `yaml:"name,omitempty" json:"name,omitempty"`
+	Mode         string   `yaml:"mode" json:"mode"` // local | ssh
+	SSHUser      string   `yaml:"ssh_user,omitempty" json:"ssh_user,omitempty"`
+	SSHHost      string   `yaml:"ssh_host,omitempty" json:"ssh_host,omitempty"`
+	SSHPort      int      `yaml:"ssh_port,omitempty" json:"ssh_port,omitempty"`
+	SSHKeyPath   string   `yaml:"ssh_key_path,omitempty" json:"ssh_key_path,omitempty"`
+	SSHOpts      []string `yaml:"ssh_opts,omitempty" json:"ssh_opts,omitempty"`
+	TelemetryURL string   `yaml:"telemetry_url,omitempty" json:"telemetry_url,omitempty"`
+	// Enabled defaults to true when omitted (nil pointer).
+	Enabled *bool `yaml:"enabled,omitempty" json:"enabled,omitempty"`
 }
 
 // User is the canonical persisted and runtime user model.
@@ -98,6 +116,7 @@ type rawConfig struct {
 	Dokku  struct{}      `yaml:"dokku"`
 	Server *ServerConfig `yaml:"server"`
 	Backup *BackupConfig `yaml:"backup"`
+	Hosts  []HostConfig  `yaml:"hosts,omitempty"`
 }
 
 func init() {
@@ -360,6 +379,7 @@ func normalizeRawConfig(raw *rawConfig) (*Config, error) {
 		Users:  append([]User(nil), raw.Users...),
 		Server: raw.Server,
 		Backup: raw.Backup,
+		Hosts:  append([]HostConfig(nil), raw.Hosts...),
 	}
 	cfg.Pruvon = raw.Pruvon
 	cfg.Dokku = raw.Dokku

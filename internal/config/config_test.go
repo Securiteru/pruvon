@@ -11,6 +11,47 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
+func TestLoadConfig_Hosts(t *testing.T) {
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "pruvon.yml")
+	yaml := `
+users:
+  - username: admin
+    password: secret
+    role: admin
+pruvon:
+  listen: ":8080"
+hosts:
+  - id: agent-helper
+    name: Agent Helper
+    mode: ssh
+    ssh_user: azureuser
+    ssh_host: 100.73.253.25
+    ssh_port: 22
+    enabled: true
+  - id: dokku-prod
+    name: Dokku Prod
+    mode: ssh
+    ssh_host: 100.100.104.101
+`
+	if err := os.WriteFile(cfgPath, []byte(yaml), 0600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	cfg, err := LoadConfig(cfgPath)
+	if err != nil {
+		t.Fatalf("LoadConfig: %v", err)
+	}
+	if len(cfg.Hosts) != 2 {
+		t.Fatalf("hosts len = %d", len(cfg.Hosts))
+	}
+	if cfg.Hosts[0].ID != "agent-helper" || cfg.Hosts[0].SSHHost != "100.73.253.25" {
+		t.Fatalf("host0 = %+v", cfg.Hosts[0])
+	}
+	if cfg.Hosts[1].ID != "dokku-prod" {
+		t.Fatalf("host1 = %+v", cfg.Hosts[1])
+	}
+}
+
 func TestLoadAndSaveConfig(t *testing.T) {
 	dir := t.TempDir()
 	cfgPath := filepath.Join(dir, "pruvon.yml")
