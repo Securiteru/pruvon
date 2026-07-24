@@ -158,3 +158,27 @@ func TestBuildCommandKeepsDokkuWrappedWhenSudoDisabled(t *testing.T) {
 		t.Fatalf("expected dokku command args %v, got %v", want, cmd.Args)
 	}
 }
+
+func TestBuildCommandWrapsDockerWithSudo(t *testing.T) {
+	t.Setenv("PRUVON_DISABLE_SUDO", "")
+
+	cmd := buildCommand("docker", "ps")
+	want := []string{"docker", "ps"}
+	if shouldUseSudo("docker") {
+		want = []string{"sudo", "-n", "docker", "ps"}
+	}
+	if !reflect.DeepEqual(cmd.Args, want) {
+		t.Fatalf("expected docker command args %v, got %v", want, cmd.Args)
+	}
+}
+
+func TestBuildCommandSkipsDockerSudoWhenDisabled(t *testing.T) {
+	t.Setenv("PRUVON_DISABLE_SUDO", "1")
+
+	cmd := buildCommand("docker", "ps")
+	want := []string{"docker", "ps"}
+
+	if !reflect.DeepEqual(cmd.Args, want) {
+		t.Fatalf("expected bare docker args %v, got %v", want, cmd.Args)
+	}
+}

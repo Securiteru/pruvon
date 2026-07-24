@@ -19,8 +19,9 @@ type CommandRunner interface {
 type RealCommandRunner struct{}
 
 var sudoEligibleCommands = map[string]struct{}{
-	"chmod": {},
-	"chown": {},
+	"chmod":  {},
+	"chown":  {},
+	"docker": {},
 }
 
 func shouldUseSudo(command string) bool {
