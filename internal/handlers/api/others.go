@@ -64,7 +64,7 @@ func handleServerInfo(c *fiber.Ctx) error {
 }
 
 func handleServerDomain(c *fiber.Ctx) error {
-	domain, err := dokku.GetServerDomain(commandRunner)
+	domain, err := dokku.GetServerDomain(Runner(c))
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Server domain information could not be retrieved: %v", err),

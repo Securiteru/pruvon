@@ -350,7 +350,7 @@ func handleGetUserOptions(c *fiber.Ctx) error {
 
 	cfg := config.GetConfig()
 
-	realApps, err := dokku.GetDokkuApps(commandRunner)
+	realApps, err := dokku.GetDokkuApps(Runner(c))
 	if err != nil {
 		realApps = []string{}
 		internallog.LogWarning(fmt.Sprintf("Error getting app list from dokku: %v", err))
@@ -384,7 +384,7 @@ func handleGetUserOptions(c *fiber.Ctx) error {
 	if err != nil {
 		internallog.LogWarning(fmt.Sprintf("Error getting installed service plugins from filesystem: %v", err))
 		// Fallback to dokku plugin:list
-		installedServicePlugins, err = dokku.GetAvailableServicePluginList(commandRunner)
+		installedServicePlugins, err = dokku.GetAvailableServicePluginList(Runner(c))
 		if err != nil {
 			internallog.LogWarning(fmt.Sprintf("Error getting available service plugins: %v", err))
 			installedServicePlugins = []string{}
@@ -397,7 +397,7 @@ func handleGetUserOptions(c *fiber.Ctx) error {
 		if err != nil {
 			internallog.LogWarning(fmt.Sprintf("Error getting service names for %s from filesystem: %v", svcType, err))
 			// Fallback to dokku command
-			svcNames, _ = dokku.GetServiceNamesOnly(dokku.DefaultCommandRunner, svcType)
+			svcNames, _ = dokku.GetServiceNamesOnly(Runner(c), svcType)
 		}
 		services[svcType] = svcNames
 		configServices[svcType] = make(map[string]bool)

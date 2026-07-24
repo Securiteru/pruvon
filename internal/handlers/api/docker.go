@@ -25,7 +25,7 @@ func SetupDockerRoutes(app *fiber.App) {
 
 // handleDockerStats returns statistics about Docker (moved from others.go)
 func handleDockerStats(c *fiber.Ctx) error {
-	stats, err := docker.GetDockerStats(commandRunner)
+	stats, err := docker.GetDockerStats(Runner(c))
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Docker statistics could not be retrieved: %v", err),
@@ -36,7 +36,7 @@ func handleDockerStats(c *fiber.Ctx) error {
 
 // handleDockerPrune removes unused Docker resources (moved from others.go)
 func handleDockerPrune(c *fiber.Ctx) error {
-	_, err := commandRunner.RunCommand("docker", "system", "prune", "--force")
+	_, err := Runner(c).RunCommand("docker", "system", "prune", "--force")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Docker cleanup failed: %v", err),
@@ -48,7 +48,7 @@ func handleDockerPrune(c *fiber.Ctx) error {
 // handleListContainers lists all Docker containers with detailed information
 func handleListContainers(c *fiber.Ctx) error {
 	// Use a more detailed format to get all container information
-	output, err := commandRunner.RunCommand("docker", "ps", "-a", "--format", "{{json .}}")
+	output, err := Runner(c).RunCommand("docker", "ps", "-a", "--format", "{{json .}}")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Failed to list containers: %v", err),
@@ -74,7 +74,7 @@ func handleListContainers(c *fiber.Ctx) error {
 		// Get additional port details if ports are present
 		if container.Ports != "" && container.Ports != "N/A" {
 			// Get full container details to ensure we have all information
-			detailOutput, err := commandRunner.RunCommand("docker", "inspect", "--format", "{{json .}}", container.ID)
+			detailOutput, err := Runner(c).RunCommand("docker", "inspect", "--format", "{{json .}}", container.ID)
 			if err == nil {
 				var containerDetail map[string]interface{}
 				if err := json.Unmarshal([]byte(detailOutput), &containerDetail); err == nil {
@@ -140,7 +140,7 @@ func handleContainerLogs(c *fiber.Ctx) error {
 	lines := c.Query("lines", "100")
 
 	// Get container logs
-	output, err := commandRunner.RunCommand("docker", "logs", "--tail", lines, containerId)
+	output, err := Runner(c).RunCommand("docker", "logs", "--tail", lines, containerId)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Failed to get container logs: %v", err),
@@ -167,7 +167,7 @@ func handleStartContainer(c *fiber.Ctx) error {
 		})
 	}
 
-	_, err := commandRunner.RunCommand("docker", "start", containerId)
+	_, err := Runner(c).RunCommand("docker", "start", containerId)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Failed to start container: %v", err),
@@ -186,7 +186,7 @@ func handleStopContainer(c *fiber.Ctx) error {
 		})
 	}
 
-	_, err := commandRunner.RunCommand("docker", "stop", containerId)
+	_, err := Runner(c).RunCommand("docker", "stop", containerId)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Failed to stop container: %v", err),
@@ -205,7 +205,7 @@ func handleRestartContainer(c *fiber.Ctx) error {
 		})
 	}
 
-	_, err := commandRunner.RunCommand("docker", "restart", containerId)
+	_, err := Runner(c).RunCommand("docker", "restart", containerId)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Failed to restart container: %v", err),
@@ -232,7 +232,7 @@ func handleRemoveContainer(c *fiber.Ctx) error {
 	}
 	args = append(args, containerId)
 
-	_, err := commandRunner.RunCommand("docker", args...)
+	_, err := Runner(c).RunCommand("docker", args...)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Failed to remove container: %v", err),

@@ -9,6 +9,8 @@ import (
 func SetupApiRoutes(app *fiber.App, deps *appdeps.Dependencies) {
 	initializeDependencies(deps)
 
+	SetupHostsRoutes(app)
+	SetupTelemetryRoutes(app)
 	SetupAppsRoutes(app)
 	SetupAuditRoutes(app)
 	SetupBackupsRoutes(app)

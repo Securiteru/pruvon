@@ -3,12 +3,17 @@ package api
 import (
 	"github.com/pruvon/pruvon/internal/appdeps"
 	"github.com/pruvon/pruvon/internal/dokku"
+	"github.com/pruvon/pruvon/internal/hosts"
 	appsvc "github.com/pruvon/pruvon/internal/services/apps"
+
+	"github.com/gofiber/fiber/v2"
 )
 
 var commandRunner dokku.CommandRunner = dokku.DefaultCommandRunner
 
 var appService = appsvc.NewService(commandRunner)
+
+var hostRegistry *hosts.Registry
 
 func initializeDependencies(deps *appdeps.Dependencies) {
 	if deps == nil {
@@ -20,4 +25,27 @@ func initializeDependencies(deps *appdeps.Dependencies) {
 	if deps.AppService != nil {
 		appService = deps.AppService
 	}
+	if deps.HostRegistry != nil {
+		hostRegistry = deps.HostRegistry
+	}
+}
+
+// Runner returns the request-scoped Dokku command runner, falling back to the package default.
+func Runner(c *fiber.Ctx) dokku.CommandRunner {
+	if c != nil {
+		if r, ok := hosts.RunnerFromCtx(c); ok && r != nil {
+			return r
+		}
+	}
+	return commandRunner
+}
+
+// AppService returns a Service bound to the request-scoped runner.
+func AppService(c *fiber.Ctx) *appsvc.Service {
+	return appsvc.NewService(Runner(c))
+}
+
+// HostRegistry returns the shared host registry (may be nil before init).
+func HostRegistry() *hosts.Registry {
+	return hostRegistry
 }

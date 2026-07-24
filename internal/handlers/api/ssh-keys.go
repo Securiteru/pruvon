@@ -77,7 +77,7 @@ func handleSshKeyAdd(c *fiber.Ctx) error {
 		})
 	}
 
-	output, err := commandRunner.RunCommand("dokku", "ssh-keys:add", req.Name, tmpfile.Name())
+	output, err := Runner(c).RunCommand("dokku", "ssh-keys:add", req.Name, tmpfile.Name())
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("SSH key could not be added: %v", err),
@@ -101,7 +101,7 @@ func handleSshKeyDelete(c *fiber.Ctx) error {
 		"name": name,
 	})
 
-	output, err := commandRunner.RunCommand("dokku", "ssh-keys:remove", name)
+	output, err := Runner(c).RunCommand("dokku", "ssh-keys:remove", name)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("SSH key could not be removed: %v", err),
@@ -118,7 +118,7 @@ func handleSshKeySyncGithub(c *fiber.Ctx) error {
 	_ = logs.LogWithParams(c, "sync_github_ssh_keys", nil)
 
 	cfg := c.Locals("config").(*config.Config)
-	result, err := ssh.SyncGitHubKeys(cfg.Users, ssh.AuthorizedKeysPath, commandRunner, nil)
+	result, err := ssh.SyncGitHubKeys(cfg.Users, ssh.AuthorizedKeysPath, Runner(c), nil)
 	if err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": "Could not read authorized keys"})
 	}
@@ -130,7 +130,7 @@ func handleGetSshKeys(c *fiber.Ctx) error {
 		return nil
 	}
 
-	keys, err := dokku.GetSSHKeys(commandRunner)
+	keys, err := dokku.GetSSHKeys(Runner(c))
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("SSH keys could not be retrieved: %v", err),
