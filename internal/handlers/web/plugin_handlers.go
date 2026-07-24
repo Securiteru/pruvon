@@ -10,7 +10,7 @@ import (
 
 // HandlePlugins handles the plugins listing page
 func HandlePlugins(c *fiber.Ctx) error {
-	plugins, err := dokku.GetPlugins(dokkuRunner)
+	plugins, err := dokku.GetPlugins(Runner(c))
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "Plugin list could not be retrieved: "+err.Error())
 	}

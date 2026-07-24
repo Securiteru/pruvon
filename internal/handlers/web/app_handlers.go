@@ -38,7 +38,7 @@ func HandleDashboard(c *fiber.Ctx) error {
 // HandleApps handles the apps listing page
 func HandleApps(c *fiber.Ctx) error {
 	// Get apps list
-	apps, err := dokku.GetDokkuApps(dokkuRunner)
+	apps, err := dokku.GetDokkuApps(Runner(c))
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "apps list error: "+err.Error())
 	}
@@ -122,7 +122,7 @@ func HandleAppDetail(c *fiber.Ctx) error {
 	appName := c.Params("name")
 
 	// Get app.json for description
-	appJson, err := dokku.GetAppJson(dokkuRunner, appName)
+	appJson, err := dokku.GetAppJson(Runner(c), appName)
 	var description, version, repositoryURL string
 	if err == nil && appJson != "" {
 		description, version, repositoryURL = parseAppMetadata(appJson)
@@ -144,8 +144,8 @@ func HandleAppDetail(c *fiber.Ctx) error {
 	sessionData["Description"] = description
 	sessionData["Version"] = version
 	sessionData["RepositoryURL"] = repositoryURL
-	sessionData["CreatedAt"] = dokku.GetAppCreatedAt(dokkuRunner, appName)
-	sessionData["LastDeployAt"] = dokku.GetLastDeployTime(dokkuRunner, appName)
+	sessionData["CreatedAt"] = dokku.GetAppCreatedAt(Runner(c), appName)
+	sessionData["LastDeployAt"] = dokku.GetLastDeployTime(Runner(c), appName)
 	sessionData["LoadXTerm"] = true
 
 	var out bytes.Buffer
