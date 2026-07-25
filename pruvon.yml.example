@@ -36,6 +36,7 @@ dokku: {}
 #   - id: agent-helper
 #     name: Agent Helper
 #     mode: ssh
+#     # control: false  # telemetry only until SSH works (default true)
 #     ssh_user: azureuser
 #     ssh_host: 100.73.253.25
 #     ssh_port: 22

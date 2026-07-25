@@ -22,11 +22,12 @@ hosts:
   - id: agent-helper
     name: Agent Helper
     mode: ssh
+    control: false   # telemetry only until SSH works (default true)
     ssh_user: azureuser
     ssh_host: 100.73.253.25
     ssh_port: 22
     # Optional: cmdcenter snapshot URL (Tailscale Serve)
-    # telemetry_url: https://agent-helper.tail224847.ts.net:9800/api/snapshot
+    telemetry_url: https://agent-helper.tail224847.ts.net:9800/api/snapshot
     enabled: true
 
   - id: dokku-prod
@@ -37,6 +38,18 @@ hosts:
     ssh_port: 22
     enabled: true
 ```
+
+### Telemetry-only hosts (`control: false`)
+
+When SSH (or local Dokku) is unavailable but you still want metrics:
+
+- Set `control: false` on the host.
+- Host remains listed and selectable in the UI (labeled **telemetry**).
+- Telemetry still works via `telemetry_url` (or local gopsutil when applicable).
+- Dokku/docker control ops fail immediately with a clear error — no SSH attempt.
+- Web `/apps` and API app list return **503** with a friendly message instead of raw SSH errors.
+
+`control` defaults to **true** when omitted.
 
 When `hosts` is omitted or empty, Pruvon creates a single implicit host:
 
