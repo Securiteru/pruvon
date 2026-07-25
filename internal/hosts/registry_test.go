@@ -1,6 +1,9 @@
 package hosts
 
 import (
+	"errors"
+	"os/exec"
+	"strings"
 	"testing"
 
 	"github.com/pruvon/pruvon/internal/config"
@@ -216,5 +219,40 @@ func TestSSHRunner_RemoteCommandDelegates(t *testing.T) {
 	want := "sudo -n docker stats --no-stream"
 	if got != want {
 		t.Fatalf("remoteCommand = %q, want %q", got, want)
+	}
+}
+
+func TestWrapSSHRunError_PermissionDenied(t *testing.T) {
+	err := wrapSSHRunError(errors.New("exit status 255"), "Permission denied (publickey).")
+	msg := err.Error()
+	if !strings.Contains(msg, "Host unreachable via SSH: permission denied (publickey)") {
+		t.Fatalf("message missing host-unreachable hint: %q", msg)
+	}
+	if !strings.Contains(msg, "telemetry_url") {
+		t.Fatalf("message missing telemetry_url hint: %q", msg)
+	}
+}
+
+func TestWrapSSHRunError_Exit255(t *testing.T) {
+	cmd := exec.Command("sh", "-c", "exit 255")
+	runErr := cmd.Run()
+	if runErr == nil {
+		t.Fatal("expected exit 255 from sh")
+	}
+	err := wrapSSHRunError(runErr, "Connection refused")
+	msg := err.Error()
+	if !strings.Contains(msg, "Host unreachable via SSH: connection failed (exit 255)") {
+		t.Fatalf("expected exit-255 host-unreachable message, got %q", msg)
+	}
+}
+
+func TestWrapSSHRunError_Generic(t *testing.T) {
+	err := wrapSSHRunError(errors.New("exit status 1"), "command not found")
+	msg := err.Error()
+	if !strings.Contains(msg, "ssh command error") {
+		t.Fatalf("expected generic ssh error, got %q", msg)
+	}
+	if strings.Contains(msg, "Host unreachable via SSH") {
+		t.Fatalf("generic error should not claim host unreachable: %q", msg)
 	}
 }

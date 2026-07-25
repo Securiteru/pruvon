@@ -2,6 +2,7 @@ package hosts
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -61,9 +62,38 @@ func (r *SSHRunner) RunCommand(command string, args ...string) (string, error) {
 			}
 			allOutput += stderr.String()
 		}
-		return allOutput, fmt.Errorf("ssh command error: %v - %s", err, stderr.String())
+		return allOutput, wrapSSHRunError(err, stderr.String())
 	}
 	return out.String(), nil
+}
+
+func wrapSSHRunError(err error, stderr string) error {
+	stderr = strings.TrimSpace(stderr)
+	combined := strings.ToLower(err.Error() + " " + stderr)
+
+	switch {
+	case strings.Contains(combined, "permission denied") ||
+		strings.Contains(combined, "publickey"):
+		return fmt.Errorf(
+			"Host unreachable via SSH: permission denied (publickey). Telemetry may still work if telemetry_url is set. (%v - %s)",
+			err, stderr,
+		)
+	case isSSHExit255(err):
+		return fmt.Errorf(
+			"Host unreachable via SSH: connection failed (exit 255). Telemetry may still work if telemetry_url is set. (%v - %s)",
+			err, stderr,
+		)
+	default:
+		return fmt.Errorf("ssh command error: %v - %s", err, stderr)
+	}
+}
+
+func isSSHExit255(err error) bool {
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) {
+		return exitErr.ExitCode() == 255
+	}
+	return false
 }
 
 // StartPTY starts a remote command under a PTY via ssh -t.
