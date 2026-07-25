@@ -106,7 +106,7 @@ func handleServiceList(c *fiber.Ctx) error {
 		if err != nil {
 			// Filesystem check failed, fall back to dokku command
 			internallog.LogWarning(fmt.Sprintf("Filesystem check failed for %s services, using dokku command: %v", svcType, err))
-			serviceNames, err = dokku.GetServiceNamesOnly(commandRunner, svcType)
+			serviceNames, err = dokku.GetServiceNamesOnly(Runner(c), svcType)
 			if err != nil {
 				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 					"error": fmt.Sprintf("Service list could not be retrieved: %v", err),
@@ -124,7 +124,7 @@ func handleServiceList(c *fiber.Ctx) error {
 		}
 	} else {
 		// Full service info including status
-		svcs, err = dokku.GetServices(commandRunner, svcType)
+		svcs, err = dokku.GetServices(Runner(c), svcType)
 		if err != nil {
 			errorMsg := fmt.Sprintf("Service list could not be retrieved: %v", err)
 			_ = servicelogs.LogActivity(models.ActivityLog{
@@ -179,7 +179,7 @@ func handleServiceInfo(c *fiber.Ctx) error {
 	authType := sessionData["AuthType"]
 
 	// Check if user has access to this service
-	allSvcs, err := dokku.GetServices(commandRunner, svcType)
+	allSvcs, err := dokku.GetServices(Runner(c), svcType)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Service list could not be retrieved: %v", err),
@@ -208,7 +208,7 @@ func handleServiceInfo(c *fiber.Ctx) error {
 		})
 	}
 
-	info, err := dokku.GetServiceInfo(commandRunner, svcType, svcName)
+	info, err := dokku.GetServiceInfo(Runner(c), svcType, svcName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Service information could not be retrieved: %v", err),
@@ -228,7 +228,7 @@ func handleServiceDownload(c *fiber.Ctx) error {
 	authType := sessionData["AuthType"]
 
 	// Check if user has access to this service
-	allSvcs, err := dokku.GetServices(commandRunner, svcType)
+	allSvcs, err := dokku.GetServices(Runner(c), svcType)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Service list could not be retrieved: %v", err),
@@ -306,7 +306,7 @@ func handleServiceExport(c *fiber.Ctx) error {
 	authType := sessionData["AuthType"]
 
 	// Check if user has access to this service
-	allSvcs, err := dokku.GetServices(commandRunner, svcType)
+	allSvcs, err := dokku.GetServices(Runner(c), svcType)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Service list could not be retrieved: %v", err),
@@ -335,7 +335,7 @@ func handleServiceExport(c *fiber.Ctx) error {
 		})
 	}
 
-	filename, err := dokku.ExportService(commandRunner, svcType, svcName)
+	filename, err := dokku.ExportService(Runner(c), svcType, svcName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Service export failed: %v", err),
@@ -353,7 +353,7 @@ func handleServiceExport(c *fiber.Ctx) error {
 
 func handleServiceAvailable(c *fiber.Ctx) error {
 	// Use our new utility functions to get the list of all service plugins and available ones
-	availableTypes, err := dokku.GetAvailableServicePluginList(commandRunner)
+	availableTypes, err := dokku.GetAvailableServicePluginList(Runner(c))
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Plugin list could not be retrieved: %v", err),
@@ -412,10 +412,10 @@ func handleServiceCreate(c *fiber.Ctx) error {
 			"--image-version",
 			req.ImageVersion,
 		}
-		output, err = commandRunner.RunCommand("dokku", args...)
+		output, err = Runner(c).RunCommand("dokku", args...)
 	} else {
 		// Standard image
-		output, err = commandRunner.RunCommand("dokku", fmt.Sprintf("%s:create", req.Type), req.Name)
+		output, err = Runner(c).RunCommand("dokku", fmt.Sprintf("%s:create", req.Type), req.Name)
 	}
 
 	if err != nil {
@@ -445,7 +445,7 @@ func handleServiceLink(c *fiber.Ctx) error {
 	authType := sessionData["AuthType"]
 
 	// Check if user has access to this service
-	allSvcs, err := dokku.GetServices(commandRunner, req.Type)
+	allSvcs, err := dokku.GetServices(Runner(c), req.Type)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Service list could not be retrieved: %v", err),
@@ -475,7 +475,7 @@ func handleServiceLink(c *fiber.Ctx) error {
 	}
 
 	// Check if user has access to this app
-	allApps, err := dokku.GetDokkuApps(commandRunner)
+	allApps, err := dokku.GetDokkuApps(Runner(c))
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Application list could not be retrieved: %v", err),
@@ -503,7 +503,7 @@ func handleServiceLink(c *fiber.Ctx) error {
 		"app":     req.App,
 	})
 
-	output, err := commandRunner.RunCommand("dokku", fmt.Sprintf("%s:link", req.Type), req.Service, req.App)
+	output, err := Runner(c).RunCommand("dokku", fmt.Sprintf("%s:link", req.Type), req.Service, req.App)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Service link failed: %v", err),
@@ -537,7 +537,7 @@ func handleServiceUnlink(c *fiber.Ctx) error {
 	authType := sessionData["AuthType"]
 
 	// Check if user has access to this service
-	allSvcs, err := dokku.GetServices(commandRunner, req.Type)
+	allSvcs, err := dokku.GetServices(Runner(c), req.Type)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Service list could not be retrieved: %v", err),
@@ -567,7 +567,7 @@ func handleServiceUnlink(c *fiber.Ctx) error {
 	}
 
 	// Check if user has access to this app
-	allApps, err := dokku.GetDokkuApps(commandRunner)
+	allApps, err := dokku.GetDokkuApps(Runner(c))
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Application list could not be retrieved: %v", err),
@@ -595,7 +595,7 @@ func handleServiceUnlink(c *fiber.Ctx) error {
 		"app":     req.App,
 	})
 
-	output, err := commandRunner.RunCommand("dokku", fmt.Sprintf("%s:unlink", req.Type), req.Service, req.App)
+	output, err := Runner(c).RunCommand("dokku", fmt.Sprintf("%s:unlink", req.Type), req.Service, req.App)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Service unlink failed: %v", err),
@@ -621,7 +621,7 @@ func handleServiceDelete(c *fiber.Ctx) error {
 	authType := sessionData["AuthType"]
 
 	// Check if user has access to this service
-	allSvcs, err := dokku.GetServices(commandRunner, svcType)
+	allSvcs, err := dokku.GetServices(Runner(c), svcType)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Service list could not be retrieved: %v", err),
@@ -651,7 +651,7 @@ func handleServiceDelete(c *fiber.Ctx) error {
 	}
 
 	// Check linked applications
-	linkedApps, err := dokku.GetLinkedApps(commandRunner, svcType, svcName)
+	linkedApps, err := dokku.GetLinkedApps(Runner(c), svcType, svcName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Linked apps check failed: %v", err),
@@ -669,7 +669,7 @@ func handleServiceDelete(c *fiber.Ctx) error {
 		"name": svcName,
 	})
 
-	output, err := commandRunner.RunCommand("dokku", fmt.Sprintf("%s:destroy", svcType), svcName, "-f")
+	output, err := Runner(c).RunCommand("dokku", fmt.Sprintf("%s:destroy", svcType), svcName, "-f")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Service could not be deleted: %v", err),
@@ -695,7 +695,7 @@ func handleServiceGetConfig(c *fiber.Ctx) error {
 	authType := sessionData["AuthType"]
 
 	// Check if user has access to this service
-	allSvcs, err := dokku.GetServices(commandRunner, svcType)
+	allSvcs, err := dokku.GetServices(Runner(c), svcType)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Service list could not be retrieved: %v", err),
@@ -759,7 +759,7 @@ func handleServiceGetConfig(c *fiber.Ctx) error {
 	}
 
 	// For other services, use the existing implementation
-	output, err := commandRunner.RunCommand("dokku", fmt.Sprintf("%s:info", svcType), svcName, "--config")
+	output, err := Runner(c).RunCommand("dokku", fmt.Sprintf("%s:info", svcType), svcName, "--config")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Service configuration could not be retrieved: %v", err),
@@ -834,7 +834,7 @@ func handleServiceSaveConfig(c *fiber.Ctx) error {
 		}
 
 		// Restart the PostgreSQL service to apply configuration changes
-		output, err := commandRunner.RunCommand("dokku", "postgres:restart", svcName)
+		output, err := Runner(c).RunCommand("dokku", "postgres:restart", svcName)
 		if err != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 				"error": fmt.Sprintf("Configuration changes applied but service restart failed: %v", err),
@@ -856,7 +856,7 @@ func handleServiceSaveConfig(c *fiber.Ctx) error {
 	}
 
 	for key, value := range config {
-		_, err := commandRunner.RunCommand("dokku", fmt.Sprintf("%s:set", svcType), svcName, key, value)
+		_, err := Runner(c).RunCommand("dokku", fmt.Sprintf("%s:set", svcType), svcName, key, value)
 		if err != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 				"error": fmt.Sprintf("Configuration could not be saved: %v", err),
@@ -939,7 +939,7 @@ func handleServiceImport(c *fiber.Ctx) error {
 	}
 
 	// --- Validate Plugin Installed ---
-	pluginOutput, err := commandRunner.RunCommand("dokku", "plugin:list")
+	pluginOutput, err := Runner(c).RunCommand("dokku", "plugin:list")
 	if err != nil {
 		os.Remove(tempFilePath) // Clean up temp file on error
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -954,7 +954,7 @@ func handleServiceImport(c *fiber.Ctx) error {
 	}
 
 	// --- Validate Service Exists ---
-	output, err := commandRunner.RunCommand("dokku", fmt.Sprintf("%s:list", svcType))
+	output, err := Runner(c).RunCommand("dokku", fmt.Sprintf("%s:list", svcType))
 	if err != nil {
 		os.Remove(tempFilePath) // Clean up temp file on error
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -1040,7 +1040,7 @@ func handleServiceResourceSet(c *fiber.Ctx) error {
 	authType := sessionData["AuthType"]
 
 	// Check if user has access to this service
-	allSvcs, err := dokku.GetServices(commandRunner, svcType)
+	allSvcs, err := dokku.GetServices(Runner(c), svcType)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error":      fmt.Sprintf("Service list could not be retrieved: %v", err),
@@ -1074,7 +1074,7 @@ func handleServiceResourceSet(c *fiber.Ctx) error {
 	}
 
 	// Get service info to get container ID
-	serviceInfo, err := dokku.GetServiceInfo(commandRunner, svcType, svcName)
+	serviceInfo, err := dokku.GetServiceInfo(Runner(c), svcType, svcName)
 	if err != nil {
 		errorMsg := fmt.Sprintf("Service %s information could not be retrieved", svcName)
 		_ = middleware.SetFlashMessage(c, errorMsg, "error")
@@ -1097,7 +1097,7 @@ func handleServiceResourceSet(c *fiber.Ctx) error {
 	}
 
 	// Update resource limits using the Docker update command
-	err = docker.UpdateContainerResourceLimits(commandRunner, serviceInfo.ContainerID, req.CPU, req.Memory)
+	err = docker.UpdateContainerResourceLimits(Runner(c), serviceInfo.ContainerID, req.CPU, req.Memory)
 	if err != nil {
 		errorMsg := fmt.Sprintf("Error updating resource limits for container %s: %v", serviceInfo.ContainerID, err)
 		_ = middleware.SetFlashMessage(c, errorMsg, "error")
@@ -1130,7 +1130,7 @@ func handleServiceBasicInfo(c *fiber.Ctx) error {
 	authType := sessionData["AuthType"]
 
 	// Check if user has access to this service
-	allSvcs, err := dokku.GetServices(commandRunner, svcType)
+	allSvcs, err := dokku.GetServices(Runner(c), svcType)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Service list could not be retrieved: %v", err),
@@ -1160,7 +1160,7 @@ func handleServiceBasicInfo(c *fiber.Ctx) error {
 	}
 
 	// Get only basic service info (avoiding expensive operations)
-	info, err := dokku.GetServiceBasicInfo(commandRunner, svcType, svcName)
+	info, err := dokku.GetServiceBasicInfo(Runner(c), svcType, svcName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Service basic info could not be retrieved: %v", err),
@@ -1186,7 +1186,7 @@ func handleServiceResourceInfo(c *fiber.Ctx) error {
 	authType := sessionData["AuthType"]
 
 	// Check if user has access to this service
-	allSvcs, err := dokku.GetServices(commandRunner, svcType)
+	allSvcs, err := dokku.GetServices(Runner(c), svcType)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Service list could not be retrieved: %v", err),
@@ -1216,7 +1216,7 @@ func handleServiceResourceInfo(c *fiber.Ctx) error {
 	}
 
 	// Get only resource info
-	resourceInfo, err := dokku.GetServiceResourceInfo(commandRunner, svcType, svcName)
+	resourceInfo, err := dokku.GetServiceResourceInfo(Runner(c), svcType, svcName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Service resource info could not be retrieved: %v", err),
@@ -1238,7 +1238,7 @@ func handleServiceLinksInfo(c *fiber.Ctx) error {
 	authType := sessionData["AuthType"]
 
 	// Check if user has access to this service
-	allSvcs, err := dokku.GetServices(commandRunner, svcType)
+	allSvcs, err := dokku.GetServices(Runner(c), svcType)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Service list could not be retrieved: %v", err),
@@ -1268,7 +1268,7 @@ func handleServiceLinksInfo(c *fiber.Ctx) error {
 	}
 
 	// Get only linked apps
-	linkedApps, err := dokku.GetLinkedApps(commandRunner, svcType, svcName)
+	linkedApps, err := dokku.GetLinkedApps(Runner(c), svcType, svcName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Linked apps could not be retrieved: %v", err),
@@ -1317,7 +1317,7 @@ func handleInstalledServicesFallback(c *fiber.Ctx) error {
 	internallog.LogInfo("Getting installed service plugins using dokku plugin:list (fallback)")
 
 	// Get the list of all installed plugins using 'dokku plugin:list'
-	output, err := commandRunner.RunCommand("dokku", "plugin:list")
+	output, err := Runner(c).RunCommand("dokku", "plugin:list")
 	if err != nil {
 		internallog.LogError(fmt.Sprintf("Failed to get installed plugins list: %v", err))
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{

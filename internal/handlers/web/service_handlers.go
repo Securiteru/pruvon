@@ -107,7 +107,7 @@ func HandleServiceCreate(c *fiber.Ctx) error {
 	// First check if the type is valid
 	if system.Contains(validTypes, svcType) {
 		// Then check if plugin is installed
-		output, err := dokkuRunner.RunCommand("dokku", "plugin:list")
+		output, err := Runner(c).RunCommand("dokku", "plugin:list")
 		if err != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 				"error": fmt.Sprintf("Plugin list could not be retrieved: %v", err),

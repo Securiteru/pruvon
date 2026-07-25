@@ -57,7 +57,7 @@ func HandleSettings(c *fiber.Ctx) error {
 	}
 
 	// Get SSH Keys for the SSH Keys tab
-	keys, err := dokku.GetSSHKeys(dokkuRunner)
+	keys, err := dokku.GetSSHKeys(Runner(c))
 	if err != nil {
 		// Set error flash message
 		sess, _ := middleware.GetStore().Get(c)

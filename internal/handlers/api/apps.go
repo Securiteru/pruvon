@@ -82,7 +82,7 @@ func SetupAppsRoutes(app *fiber.App) {
 
 func handleAppProcess(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	report, err := appService.GetProcessReport(appName)
+	report, err := AppService(c).GetProcessReport(appName)
 	if err != nil {
 		return common.ErrorResponse(c, fiber.StatusInternalServerError, fmt.Sprintf("Operation information could not be retrieved: %v", err))
 	}
@@ -92,7 +92,7 @@ func handleAppProcess(c *fiber.Ctx) error {
 
 func handleAppConfig(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	result, err := appService.GetConfig(appName)
+	result, err := AppService(c).GetConfig(appName)
 	if err != nil {
 		return common.ErrorResponse(c, fiber.StatusInternalServerError, fmt.Sprintf("Configuration information could not be retrieved: %v", err))
 	}
@@ -111,7 +111,7 @@ func handleAppConfigSet(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := appService.SetConfig(appName, req.Key, req.Value, req.Restart); err != nil {
+	if err := AppService(c).SetConfig(appName, req.Key, req.Value, req.Restart); err != nil {
 		return common.ErrorResponse(c, fiber.StatusInternalServerError, fmt.Sprintf("Configuration could not be set: %v", err))
 	}
 
@@ -128,7 +128,7 @@ func handleAppConfigUnset(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := appService.UnsetConfig(appName, key, req.Restart); err != nil {
+	if err := AppService(c).UnsetConfig(appName, key, req.Restart); err != nil {
 		return common.ErrorResponse(c, fiber.StatusInternalServerError, fmt.Sprintf("Configuration could not be removed: %v", err))
 	}
 	return c.SendStatus(fiber.StatusOK)
@@ -136,7 +136,7 @@ func handleAppConfigUnset(c *fiber.Ctx) error {
 
 func handleAppPorts(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	result, err := appService.GetPorts(appName)
+	result, err := AppService(c).GetPorts(appName)
 	if err != nil {
 		return common.ErrorResponse(c, fiber.StatusInternalServerError, fmt.Sprintf("Port information could not be retrieved: %v", err))
 	}
@@ -146,7 +146,7 @@ func handleAppPorts(c *fiber.Ctx) error {
 
 func handleAppDomains(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	result, err := appService.GetDomains(appName)
+	result, err := AppService(c).GetDomains(appName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Domain information could not be retrieved: %v", err),
@@ -158,7 +158,7 @@ func handleAppDomains(c *fiber.Ctx) error {
 
 func handleAppStorage(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	info, err := appService.GetStorageInfo(appName)
+	info, err := AppService(c).GetStorageInfo(appName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Storage information could not be retrieved: %v", err),
@@ -171,7 +171,7 @@ func handleAppStorage(c *fiber.Ctx) error {
 
 func handleAppNginx(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	result, err := appService.GetNginxConfig(appName)
+	result, err := AppService(c).GetNginxConfig(appName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Nginx configuration information could not be retrieved: %v", err),
@@ -191,7 +191,7 @@ func handleAppNginxSet(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := appService.SetNginxConfig(appName, config, req.Value); err != nil {
+	if err := AppService(c).SetNginxConfig(appName, config, req.Value); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Nginx configuration could not be set: %v", err),
 		})
@@ -202,7 +202,7 @@ func handleAppNginxSet(c *fiber.Ctx) error {
 
 func handleAppNginxCustomConfigPath(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	path, err := appService.GetNginxCustomConfigPath(appName)
+	path, err := AppService(c).GetNginxCustomConfigPath(appName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Custom Nginx config path could not be retrieved: %v", err),
@@ -233,7 +233,7 @@ func handleAppNginxSetCustomConfigPath(c *fiber.Ctx) error {
 	}
 
 	// Set the custom Nginx config path
-	if err := appService.SetNginxCustomConfigPath(appName, req.Path); err != nil {
+	if err := AppService(c).SetNginxCustomConfigPath(appName, req.Path); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": err.Error(),
 		})
@@ -247,7 +247,7 @@ func handleAppNginxSetCustomConfigPath(c *fiber.Ctx) error {
 func handleAppNginxResetCustomConfigPath(c *fiber.Ctx) error {
 	appName := c.Params("name")
 
-	if err := appService.ResetNginxCustomConfigPath(appName); err != nil {
+	if err := AppService(c).ResetNginxCustomConfigPath(appName); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": err.Error(),
 		})
@@ -260,7 +260,7 @@ func handleAppNginxResetCustomConfigPath(c *fiber.Ctx) error {
 
 func handleAppSummary(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	containers, err := appService.GetAppSummary(appName)
+	containers, err := AppService(c).GetAppSummary(appName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Container information could not be retrieved: %v", err),
@@ -273,7 +273,7 @@ func handleAppSummary(c *fiber.Ctx) error {
 
 func handleContainerKill(c *fiber.Ctx) error {
 	containerID := c.Params("id")
-	if err := appService.KillContainer(containerID); err != nil {
+	if err := AppService(c).KillContainer(containerID); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Container could not be stopped: %v", err),
 		})
@@ -283,7 +283,7 @@ func handleContainerKill(c *fiber.Ctx) error {
 
 func handleAppCron(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	jobs, err := appService.GetCronJobs(appName)
+	jobs, err := AppService(c).GetCronJobs(appName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Cron jobs could not be retrieved: %v", err),
@@ -298,7 +298,7 @@ func handleAppStart(c *fiber.Ctx) error {
 	appName := c.Params("name")
 	processType := c.Query("process_type")
 
-	if err := appService.StartApp(appName, processType); err != nil {
+	if err := AppService(c).StartApp(appName, processType); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Application could not be started: %v", err),
 		})
@@ -310,7 +310,7 @@ func handleAppStop(c *fiber.Ctx) error {
 	appName := c.Params("name")
 	processType := c.Query("process_type")
 
-	if err := appService.StopApp(appName, processType); err != nil {
+	if err := AppService(c).StopApp(appName, processType); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Application could not be stopped: %v", err),
 		})
@@ -322,7 +322,7 @@ func handleAppRestart(c *fiber.Ctx) error {
 	appName := c.Params("name")
 	processType := c.Query("process_type")
 
-	if err := appService.RestartApp(appName, processType); err != nil {
+	if err := AppService(c).RestartApp(appName, processType); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Application could not be restarted: %v", err),
 		})
@@ -347,7 +347,7 @@ func handleTrackedAppActionStart(c *fiber.Ctx, action string) error {
 	appName := c.Params("name")
 	processType := c.Query("process_type")
 
-	operation := appsvc.StartAppActionOperation(appService, action, appName, processType)
+	operation := appsvc.StartAppActionOperation(AppService(c), action, appName, processType)
 	statusCode := fiber.StatusAccepted
 	if operation.Reused {
 		statusCode = fiber.StatusOK
@@ -394,7 +394,7 @@ func handleAppRebuild(c *fiber.Ctx) error {
 	appName := c.Params("name")
 	processType := c.Query("process_type")
 
-	if err := appService.RebuildApp(appName, processType); err != nil {
+	if err := AppService(c).RebuildApp(appName, processType); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Application could not be rebuilt: %v", err),
 		})
@@ -404,7 +404,7 @@ func handleAppRebuild(c *fiber.Ctx) error {
 
 func handleAppStatus(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	status, err := appService.GetStatus(appName)
+	status, err := AppService(c).GetStatus(appName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Application status could not be retrieved: %v", err),
@@ -416,7 +416,7 @@ func handleAppStatus(c *fiber.Ctx) error {
 
 func handleAppStats(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	stats := appService.GetContainerStats(appName)
+	stats := AppService(c).GetContainerStats(appName)
 	return c.JSON(stats)
 }
 
@@ -427,7 +427,7 @@ func handleAppDomainAdd(c *fiber.Ctx) error {
 		return err
 	}
 
-	output, err := appService.AddDomain(appName, req.Domain)
+	output, err := AppService(c).AddDomain(appName, req.Domain)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Domain could not be added: %v", err),
@@ -435,7 +435,7 @@ func handleAppDomainAdd(c *fiber.Ctx) error {
 	}
 
 	if req.EnableSSL {
-		sslResult, sslErr := appService.EnableSSL(appName)
+		sslResult, sslErr := AppService(c).EnableSSL(appName)
 		if sslErr != nil {
 			return c.JSON(fiber.Map{
 				"output": output,
@@ -459,7 +459,7 @@ func handleAppDomainAdd(c *fiber.Ctx) error {
 
 func handleAppSSLEnable(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	result, err := appService.EnableSSL(appName)
+	result, err := AppService(c).EnableSSL(appName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
@@ -483,7 +483,7 @@ func handleAppSSLEnable(c *fiber.Ctx) error {
 func handleAppDomainRemove(c *fiber.Ctx) error {
 	appName := c.Params("name")
 	domain := c.Params("domain")
-	output, err := appService.RemoveDomain(appName, domain)
+	output, err := AppService(c).RemoveDomain(appName, domain)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Domain could not be removed: %v", err),
@@ -494,7 +494,7 @@ func handleAppDomainRemove(c *fiber.Ctx) error {
 
 func handleAppRedirects(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	redirects, installed, err := appService.GetRedirects(appName)
+	redirects, installed, err := AppService(c).GetRedirects(appName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Redirects could not be retrieved: %v", err),
@@ -518,7 +518,7 @@ func handleAppRedirectSet(c *fiber.Ctx) error {
 		redirect.Code = "301" // Default to 301 if not specified
 	}
 
-	output, err := appService.SetRedirect(appName, redirect)
+	output, err := AppService(c).SetRedirect(appName, redirect)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Redirect could not be set: %v", err),
@@ -540,7 +540,7 @@ func handleAppRedirectUnset(c *fiber.Ctx) error {
 		return err
 	}
 
-	output, err := appService.UnsetRedirect(appName, redirect)
+	output, err := AppService(c).UnsetRedirect(appName, redirect)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Redirect could not be removed: %v", err),
@@ -557,7 +557,7 @@ func handleAppPortAdd(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := appService.AddPortMapping(appName, port); err != nil {
+	if err := AppService(c).AddPortMapping(appName, port); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Port could not be added: %v", err),
 		})
@@ -572,7 +572,7 @@ func handleAppPortRemove(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := appService.RemovePortMapping(appName, port); err != nil {
+	if err := AppService(c).RemovePortMapping(appName, port); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Port could not be removed: %v", err),
 		})
@@ -587,7 +587,7 @@ func handleAppScale(c *fiber.Ctx) error {
 		return err
 	}
 
-	output, err := appService.ScaleApp(appName, req)
+	output, err := AppService(c).ScaleApp(appName, req)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Scaling could not be performed: %v", err),
@@ -602,7 +602,7 @@ func handleAppScale(c *fiber.Ctx) error {
 
 func handleAppJson(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	content, err := dokku.GetAppJson(commandRunner, appName)
+	content, err := dokku.GetAppJson(Runner(c), appName)
 	if err != nil {
 		return c.JSON(fiber.Map{
 			"content": "",
@@ -616,7 +616,7 @@ func handleAppJson(c *fiber.Ctx) error {
 
 func handleAppSSLInfo(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	sslInfo, err := appService.GetSSLInfo(appName)
+	sslInfo, err := AppService(c).GetSSLInfo(appName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("SSL information could not be retrieved: %v", err),
@@ -634,7 +634,7 @@ func handleAppStorageMount(c *fiber.Ctx) error {
 		})
 	}
 
-	if err := appService.MountStorage(appName, req); err != nil {
+	if err := AppService(c).MountStorage(appName, req); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": err.Error(),
 		})
@@ -652,7 +652,7 @@ func handleAppStorageUnmount(c *fiber.Ctx) error {
 		})
 	}
 
-	if err := appService.UnmountStorage(appName, req); err != nil {
+	if err := AppService(c).UnmountStorage(appName, req); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": err.Error(),
 		})
@@ -663,7 +663,7 @@ func handleAppStorageUnmount(c *fiber.Ctx) error {
 
 func handleAppCheck(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	exists, err := appService.AppExists(appName)
+	exists, err := AppService(c).AppExists(appName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Application list could not be retrieved: %v", err),
@@ -676,7 +676,10 @@ func handleAppCheck(c *fiber.Ctx) error {
 }
 
 func handleAppsList(c *fiber.Ctx) error {
-	allApps, err := appService.ListApps()
+	if rejectTelemetryOnlyHost(c) {
+		return nil
+	}
+	allApps, err := AppService(c).ListApps()
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Application list could not be retrieved: %v", err),
@@ -707,7 +710,10 @@ func handleAppsList(c *fiber.Ctx) error {
 }
 
 func handleAppsListDetailed(c *fiber.Ctx) error {
-	allApps, err := dokku.GetDokkuApps(commandRunner)
+	if rejectTelemetryOnlyHost(c) {
+		return nil
+	}
+	allApps, err := dokku.GetDokkuApps(Runner(c))
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Application list could not be retrieved: %v", err),
@@ -739,7 +745,7 @@ func handleAppsListDetailed(c *fiber.Ctx) error {
 			continue
 		}
 
-		output, err := commandRunner.RunCommand("dokku", "ps:report", appName)
+		output, err := Runner(c).RunCommand("dokku", "ps:report", appName)
 		if err != nil {
 			// On error, skip this app and continue
 			continue
@@ -802,7 +808,7 @@ func resolveAllowedAppsForSession(username interface{}, authType interface{}, al
 
 func handleAppResource(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	output, err := commandRunner.RunCommand("dokku", "resource:limit", appName)
+	output, err := Runner(c).RunCommand("dokku", "resource:limit", appName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Resource limits could not be retrieved: %v", err),
@@ -853,7 +859,7 @@ func handleAppResourceSet(c *fiber.Ctx) error {
 	}
 
 	// Get containers for the app
-	containers, err := dokku.GetAppContainers(commandRunner, appName)
+	containers, err := dokku.GetAppContainers(Runner(c), appName)
 	if err != nil || len(containers) == 0 {
 		errorMsg := fmt.Sprintf("No running containers found for app %s", appName)
 		_ = middleware.SetFlashMessage(c, errorMsg, "error")
@@ -871,7 +877,7 @@ func handleAppResourceSet(c *fiber.Ctx) error {
 	for _, container := range containers {
 		// Only update running containers
 		if strings.Contains(strings.ToLower(container.Status), "running") {
-			err := docker.UpdateContainerResourceLimits(commandRunner, container.ID, req.CPU, req.Memory)
+			err := docker.UpdateContainerResourceLimits(Runner(c), container.ID, req.CPU, req.Memory)
 			if err != nil {
 				errorMsg := fmt.Sprintf("Error updating resource limits for container %s", container.ID)
 				_ = middleware.SetFlashMessage(c, errorMsg, "error")
@@ -894,7 +900,7 @@ func handleAppResourceSet(c *fiber.Ctx) error {
 		args = append(args, "--memory", req.Memory)
 	}
 
-	output, err := commandRunner.RunCommand("dokku", args...)
+	output, err := Runner(c).RunCommand("dokku", args...)
 	if err != nil {
 		errorMsg := fmt.Sprintf("Dokku resource limits could not be set: %v", err)
 		_ = middleware.SetFlashMessage(c, errorMsg, "error")
@@ -948,7 +954,7 @@ func handleAppDelete(c *fiber.Ctx) error {
 
 	// Get database info before deleting the app
 	if req.DeleteDb {
-		config, err := commandRunner.RunCommand("dokku", "config", appName)
+		config, err := Runner(c).RunCommand("dokku", "config", appName)
 		if err != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 				"error": fmt.Sprintf("Application configuration could not be retrieved: %v", err),
@@ -988,9 +994,9 @@ func handleAppDelete(c *fiber.Ctx) error {
 
 						if dbName != "" && dbType != "" {
 							// First unlink the database
-							_, _ = commandRunner.RunCommand("dokku", fmt.Sprintf("%s:unlink", dbType), dbName, appName)
+							_, _ = Runner(c).RunCommand("dokku", fmt.Sprintf("%s:unlink", dbType), dbName, appName)
 							// Then destroy it
-							_, _ = commandRunner.RunCommand("dokku", fmt.Sprintf("%s:destroy", dbType), dbName, "-f")
+							_, _ = Runner(c).RunCommand("dokku", fmt.Sprintf("%s:destroy", dbType), dbName, "-f")
 						}
 					}
 					break
@@ -1006,9 +1012,9 @@ func handleAppDelete(c *fiber.Ctx) error {
 					if len(parts) > 1 {
 						redisName := strings.Split(parts[1], ":")[0]
 						// First unlink redis
-						_, _ = commandRunner.RunCommand("dokku", "redis:unlink", redisName, appName)
+						_, _ = Runner(c).RunCommand("dokku", "redis:unlink", redisName, appName)
 						// Then destroy it
-						_, _ = commandRunner.RunCommand("dokku", "redis:destroy", redisName, "-f")
+						_, _ = Runner(c).RunCommand("dokku", "redis:destroy", redisName, "-f")
 					}
 					break
 				}
@@ -1019,40 +1025,40 @@ func handleAppDelete(c *fiber.Ctx) error {
 		dbName := fmt.Sprintf("%s-db", appName)
 
 		// Check and delete Postgres database
-		_, err = commandRunner.RunCommand("dokku", "postgres:info", dbName)
+		_, err = Runner(c).RunCommand("dokku", "postgres:info", dbName)
 		if err == nil {
 			// Database exists, unlink first then delete
-			_, _ = commandRunner.RunCommand("dokku", "postgres:unlink", dbName, appName)
-			_, _ = commandRunner.RunCommand("dokku", "postgres:destroy", dbName, "-f")
+			_, _ = Runner(c).RunCommand("dokku", "postgres:unlink", dbName, appName)
+			_, _ = Runner(c).RunCommand("dokku", "postgres:destroy", dbName, "-f")
 		}
 
 		// Check and delete MariaDB database
-		_, err = commandRunner.RunCommand("dokku", "mariadb:info", dbName)
+		_, err = Runner(c).RunCommand("dokku", "mariadb:info", dbName)
 		if err == nil {
 			// Database exists, unlink first then delete
-			_, _ = commandRunner.RunCommand("dokku", "mariadb:unlink", dbName, appName)
-			_, _ = commandRunner.RunCommand("dokku", "mariadb:destroy", dbName, "-f")
+			_, _ = Runner(c).RunCommand("dokku", "mariadb:unlink", dbName, appName)
+			_, _ = Runner(c).RunCommand("dokku", "mariadb:destroy", dbName, "-f")
 		}
 
 		// Check and delete MongoDB database
-		_, err = commandRunner.RunCommand("dokku", "mongo:info", dbName)
+		_, err = Runner(c).RunCommand("dokku", "mongo:info", dbName)
 		if err == nil {
 			// Database exists, unlink first then delete
-			_, _ = commandRunner.RunCommand("dokku", "mongo:unlink", dbName, appName)
-			_, _ = commandRunner.RunCommand("dokku", "mongo:destroy", dbName, "-f")
+			_, _ = Runner(c).RunCommand("dokku", "mongo:unlink", dbName, appName)
+			_, _ = Runner(c).RunCommand("dokku", "mongo:destroy", dbName, "-f")
 		}
 
 		// Check and delete Redis database
-		_, err = commandRunner.RunCommand("dokku", "redis:info", dbName)
+		_, err = Runner(c).RunCommand("dokku", "redis:info", dbName)
 		if err == nil {
 			// Redis exists, unlink first then delete
-			_, _ = commandRunner.RunCommand("dokku", "redis:unlink", dbName, appName)
-			_, _ = commandRunner.RunCommand("dokku", "redis:destroy", dbName, "-f")
+			_, _ = Runner(c).RunCommand("dokku", "redis:unlink", dbName, appName)
+			_, _ = Runner(c).RunCommand("dokku", "redis:destroy", dbName, "-f")
 		}
 	}
 
 	// Delete application
-	output, err := commandRunner.RunCommand("dokku", "apps:destroy", appName, "--force")
+	output, err := Runner(c).RunCommand("dokku", "apps:destroy", appName, "--force")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Application could not be deleted: %v", err),
@@ -1088,7 +1094,7 @@ func handleAppDelete(c *fiber.Ctx) error {
 
 func handleAppDetails(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	output, err := commandRunner.RunCommand("dokku", "ps:report", appName)
+	output, err := Runner(c).RunCommand("dokku", "ps:report", appName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Application details could not be retrieved: %v", err),
@@ -1127,8 +1133,8 @@ func handleAppDetails(c *fiber.Ctx) error {
 	}
 
 	// Get app creation and last deploy times
-	createdAt := dokku.GetAppCreatedAt(commandRunner, appName)
-	lastDeployAt := dokku.GetLastDeployTime(commandRunner, appName)
+	createdAt := dokku.GetAppCreatedAt(Runner(c), appName)
+	lastDeployAt := dokku.GetLastDeployTime(Runner(c), appName)
 
 	return c.JSON(fiber.Map{
 		"running":      running,
@@ -1142,7 +1148,7 @@ func handleAppDetails(c *fiber.Ctx) error {
 func handleAppServices(c *fiber.Ctx) error {
 	appName := c.Params("name")
 
-	services, err := appService.GetAppServices(appName)
+	services, err := AppService(c).GetAppServices(appName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Services could not be retrieved: %v", err),
@@ -1156,7 +1162,7 @@ func handleAppServices(c *fiber.Ctx) error {
 
 func handleAppDockerOptions(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	options, err := appService.GetDockerOptions(appName)
+	options, err := AppService(c).GetDockerOptions(appName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Docker options could not be retrieved: %v", err),
@@ -1176,7 +1182,7 @@ func handleAppDockerOptionsAdd(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := appService.AddDockerOption(appName, optionType, req.Option); err != nil {
+	if err := AppService(c).AddDockerOption(appName, optionType, req.Option); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Docker option could not be added: %v", err),
 		})
@@ -1209,7 +1215,7 @@ func handleAppDockerOptionsUpdate(c *fiber.Ctx) error {
 		})
 	}
 
-	if err := appService.UpdateDockerOption(appName, optionType, indexInt, req.Option); err != nil {
+	if err := AppService(c).UpdateDockerOption(appName, optionType, indexInt, req.Option); err != nil {
 		status := fiber.StatusInternalServerError
 		switch {
 		case errors.Is(err, appsvc.ErrInvalidOptionType):
@@ -1243,7 +1249,7 @@ func handleAppDockerOptionsDelete(c *fiber.Ctx) error {
 		})
 	}
 
-	if err := appService.DeleteDockerOption(appName, optionType, indexInt); err != nil {
+	if err := AppService(c).DeleteDockerOption(appName, optionType, indexInt); err != nil {
 		status := fiber.StatusInternalServerError
 		if errors.Is(err, appsvc.ErrInvalidOptionType) || errors.Is(err, appsvc.ErrIndexOutOfRange) {
 			status = fiber.StatusBadRequest
@@ -1281,7 +1287,7 @@ func handleAppProcfilePath(c *fiber.Ctx) error {
 		})
 	}
 
-	output, err := appService.SetProcfilePath(appName, req.Path)
+	output, err := AppService(c).SetProcfilePath(appName, req.Path)
 	if err != nil {
 		message := err.Error()
 		if output != "" {
@@ -1332,7 +1338,7 @@ func handleAppJsonPath(c *fiber.Ctx) error {
 		})
 	}
 
-	output, err := appService.SetAppJSONPath(appName, req.Path)
+	output, err := AppService(c).SetAppJSONPath(appName, req.Path)
 	if err != nil {
 		message := err.Error()
 		if output != "" {
@@ -1361,7 +1367,7 @@ func handleAppJsonPath(c *fiber.Ctx) error {
 func handleAppJsonPathInfo(c *fiber.Ctx) error {
 	appName := c.Params("name")
 
-	pathValue, err := appService.GetAppJSONPath(appName)
+	pathValue, err := AppService(c).GetAppJSONPath(appName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("app.json path could not be retrieved: %v", err),
@@ -1378,7 +1384,7 @@ func handleAppJsonPathInfo(c *fiber.Ctx) error {
 func handleAppProcfilePathInfo(c *fiber.Ctx) error {
 	appName := c.Params("name")
 
-	pathValue, err := appService.GetProcfilePath(appName)
+	pathValue, err := AppService(c).GetProcfilePath(appName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Procfile path could not be retrieved: %v", err),
@@ -1394,7 +1400,7 @@ func handleAppProcfilePathInfo(c *fiber.Ctx) error {
 // handleAppRestartPolicy retrieves the current restart policy for an app
 func handleAppRestartPolicy(c *fiber.Ctx) error {
 	appName := c.Params("name")
-	policy, err := appService.GetRestartPolicy(appName)
+	policy, err := AppService(c).GetRestartPolicy(appName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error":   fmt.Sprintf("Failed to retrieve restart policy: %v", err),
@@ -1420,7 +1426,7 @@ func handleAppSetRestartPolicy(c *fiber.Ctx) error {
 			"success": false,
 		})
 	}
-	if err := appService.SetRestartPolicy(appName, req.Policy); err != nil {
+	if err := AppService(c).SetRestartPolicy(appName, req.Policy); err != nil {
 		status := fiber.StatusInternalServerError
 		if errors.Is(err, appsvc.ErrInvalidRestartPolicy) {
 			status = fiber.StatusBadRequest

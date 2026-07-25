@@ -20,7 +20,7 @@ func SetupPluginsRoutes(app *fiber.App) {
 }
 
 func handleLetsencryptInfo(c *fiber.Ctx) error {
-	output, err := commandRunner.RunCommand("dokku", "letsencrypt:report")
+	output, err := Runner(c).RunCommand("dokku", "letsencrypt:report")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Letsencrypt report could not be retrieved: %v", err),
@@ -69,7 +69,7 @@ func handleLetsencryptEmail(c *fiber.Ctx) error {
 		})
 	}
 
-	output, err := commandRunner.RunCommand("dokku", "letsencrypt:set", "--global", "email", req.Email)
+	output, err := Runner(c).RunCommand("dokku", "letsencrypt:set", "--global", "email", req.Email)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Email could not be set: %v", err),
@@ -86,7 +86,7 @@ func handleLetsencryptEmail(c *fiber.Ctx) error {
 }
 
 func handleLetsencryptAutorenew(c *fiber.Ctx) error {
-	output, err := commandRunner.RunCommand("dokku", "letsencrypt:cron-job", "--add")
+	output, err := Runner(c).RunCommand("dokku", "letsencrypt:cron-job", "--add")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Cron job could not be added: %v", err),
@@ -103,7 +103,7 @@ func handleLetsencryptAutorenew(c *fiber.Ctx) error {
 }
 
 func handleLetsencryptStatus(c *fiber.Ctx) error {
-	installed, err := dokku.IsLetsencryptInstalled(commandRunner)
+	installed, err := dokku.IsLetsencryptInstalled(Runner(c))
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Letsencrypt durumu kontrol edilemedi: %v", err),
@@ -116,7 +116,7 @@ func handleLetsencryptStatus(c *fiber.Ctx) error {
 }
 
 func handlePluginsAvailable(c *fiber.Ctx) error {
-	plugins, err := dokku.GetAvailablePlugins(commandRunner)
+	plugins, err := dokku.GetAvailablePlugins(Runner(c))
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Available plugins could not be retrieved: %v", err),
@@ -136,7 +136,7 @@ func handlePluginInstall(c *fiber.Ctx) error {
 	}
 
 	// Install the plugin
-	output, err := commandRunner.RunCommand("dokku", "plugin:install", req.URL)
+	output, err := Runner(c).RunCommand("dokku", "plugin:install", req.URL)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Plugin could not be installed: %v", err),
@@ -154,7 +154,7 @@ func handlePluginInstall(c *fiber.Ctx) error {
 }
 
 func handlePluginsList(c *fiber.Ctx) error {
-	plugins, err := dokku.GetPlugins(commandRunner)
+	plugins, err := dokku.GetPlugins(Runner(c))
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Plugin list could not be retrieved: %v", err),

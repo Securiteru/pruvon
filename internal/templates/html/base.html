@@ -241,6 +241,41 @@
             }
         })
 
+        function pruvonHostSwitcher() {
+            return {
+                hosts: [],
+                current: '',
+                switching: false,
+                async load() {
+                    try {
+                        const res = await fetch('/api/hosts', { credentials: 'same-origin' });
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        this.hosts = (data.hosts || []).filter(h => h.enabled !== false);
+                        this.current = data.current || data.default || (this.hosts[0] && this.hosts[0].id) || '';
+                    } catch (e) {}
+                },
+                async select(id) {
+                    if (!id || id === this.current || this.switching) return;
+                    this.switching = true;
+                    try {
+                        const res = await fetch('/api/hosts/' + encodeURIComponent(id) + '/select', {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: { 'Accept': 'application/json' }
+                        });
+                        if (res.ok) {
+                            this.current = id;
+                            window.location.reload();
+                        }
+                    } catch (e) {
+                    } finally {
+                        this.switching = false;
+                    }
+                }
+            };
+        }
+
         function auditCategoryStyle(category) {
             const styles = {
                 'config': 'bg-brand-subtle text-brand-primary',
@@ -503,7 +538,22 @@
                 {{end}}
             </nav>
 
-            <div class="border-t border-white/10 p-3">
+            <div class="border-t border-white/10 p-3 space-y-2"
+                 x-data="pruvonHostSwitcher()"
+                 x-init="load()">
+                <div x-show="!sidebarCollapsed && hosts.length > 1" x-cloak class="px-0.5">
+                    <label class="mb-1 block text-[10px] font-mono uppercase tracking-wide text-sidebar-text-muted">Host</label>
+                    <select
+                        class="w-full rounded border border-white/10 bg-sidebar px-1.5 py-1 text-[11px] text-sidebar-text focus:border-brand-accent focus:outline-none"
+                        :value="current"
+                        @change="select($event.target.value)"
+                        :disabled="switching"
+                    >
+                        <template x-for="h in hosts" :key="h.id">
+                            <option :value="h.id" x-text="h.control === false ? (h.name + ' (telemetry)') : h.name" :selected="h.id === current"></option>
+                        </template>
+                    </select>
+                </div>
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-1.5">
                         {{if .updateAvailable}}

@@ -36,7 +36,7 @@ func SetupAuditRoutes(app *fiber.App) {
 }
 
 func handleAuditOverview(c *fiber.Ctx) error {
-	installed, err := dokku.IsPluginInstalledWithRunner(commandRunner, "audit")
+	installed, err := dokku.IsPluginInstalledWithRunner(Runner(c), "audit")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Audit plugin status could not be checked: %v", err),
@@ -90,28 +90,28 @@ func handleAuditOverview(c *fiber.Ctx) error {
 		return c.JSON(overview)
 	}
 
-	status, err := dokku.GetAuditStatus(commandRunner)
+	status, err := dokku.GetAuditStatus(Runner(c))
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Audit status could not be retrieved: %v", err),
 		})
 	}
 
-	doctor, err := dokku.GetAuditDoctor(commandRunner)
+	doctor, err := dokku.GetAuditDoctor(Runner(c))
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Audit health could not be retrieved: %v", err),
 		})
 	}
 
-	recent, err := dokku.GetAuditRecent(commandRunner, 10, "", "", "", "")
+	recent, err := dokku.GetAuditRecent(Runner(c), 10, "", "", "", "")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Recent audit activity could not be retrieved: %v", err),
 		})
 	}
 
-	deploys, err := dokku.GetAuditLastDeploys(commandRunner, 10, "", "")
+	deploys, err := dokku.GetAuditLastDeploys(Runner(c), 10, "", "")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Recent audit deploys could not be retrieved: %v", err),
@@ -141,7 +141,7 @@ func handleAppAudit(c *fiber.Ctx) error {
 		return err
 	}
 
-	installed, err := dokku.IsPluginInstalledWithRunner(commandRunner, "audit")
+	installed, err := dokku.IsPluginInstalledWithRunner(Runner(c), "audit")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Audit plugin status could not be checked: %v", err),
@@ -163,14 +163,14 @@ func handleAppAudit(c *fiber.Ctx) error {
 		return c.JSON(result)
 	}
 
-	timeline, err := dokku.GetAuditTimeline(commandRunner, appName, 250, "", "", "")
+	timeline, err := dokku.GetAuditTimeline(Runner(c), appName, 250, "", "", "")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Application audit timeline could not be retrieved: %v", err),
 		})
 	}
 
-	deploys, err := dokku.GetAuditLastDeploys(commandRunner, 12, appName, "")
+	deploys, err := dokku.GetAuditLastDeploys(Runner(c), 12, appName, "")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Application deploy history could not be retrieved: %v", err),
@@ -195,7 +195,7 @@ func handleAppAuditEvent(c *fiber.Ctx) error {
 	appName := c.Params("name")
 	eventID := c.Params("id")
 
-	installed, err := dokku.IsPluginInstalledWithRunner(commandRunner, "audit")
+	installed, err := dokku.IsPluginInstalledWithRunner(Runner(c), "audit")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Audit plugin status could not be checked: %v", err),
@@ -207,7 +207,7 @@ func handleAppAuditEvent(c *fiber.Ctx) error {
 		})
 	}
 
-	event, err := dokku.GetAuditEvent(commandRunner, eventID)
+	event, err := dokku.GetAuditEvent(Runner(c), eventID)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Audit event could not be retrieved: %v", err),
@@ -227,7 +227,7 @@ func handleAppAuditEvent(c *fiber.Ctx) error {
 
 func handleAuditEvent(c *fiber.Ctx) error {
 	eventID := c.Params("id")
-	installed, err := dokku.IsPluginInstalledWithRunner(commandRunner, "audit")
+	installed, err := dokku.IsPluginInstalledWithRunner(Runner(c), "audit")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Audit plugin status could not be checked: %v", err),
@@ -239,7 +239,7 @@ func handleAuditEvent(c *fiber.Ctx) error {
 		})
 	}
 
-	event, err := dokku.GetAuditEvent(commandRunner, eventID)
+	event, err := dokku.GetAuditEvent(Runner(c), eventID)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Audit event could not be retrieved: %v", err),
@@ -288,7 +288,7 @@ func handleServiceAudit(c *fiber.Ctx) error {
 	svcType := c.Params("type")
 	svcName := c.Params("name")
 
-	installed, err := dokku.IsPluginInstalledWithRunner(commandRunner, "audit")
+	installed, err := dokku.IsPluginInstalledWithRunner(Runner(c), "audit")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Audit plugin status could not be checked: %v", err),
@@ -310,7 +310,7 @@ func handleServiceAudit(c *fiber.Ctx) error {
 		return c.JSON(result)
 	}
 
-	linkedApps, err := dokku.GetLinkedApps(commandRunner, svcType, svcName)
+	linkedApps, err := dokku.GetLinkedApps(Runner(c), svcType, svcName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Linked applications could not be retrieved: %v", err),
@@ -348,7 +348,7 @@ func handleServiceAudit(c *fiber.Ctx) error {
 	}
 
 	// Include host-level events that mention this service
-	hostEvents, hostErr := dokku.GetAuditRecent(commandRunner, 250, "", "", "", "")
+	hostEvents, hostErr := dokku.GetAuditRecent(Runner(c), 250, "", "", "", "")
 	if hostErr == nil {
 		hostEvents = filterAuditEventsForService(hostEvents, svcName)
 		// For non-admin users, drop host events that reference unauthorized apps
@@ -405,7 +405,7 @@ func handleServiceAuditEvent(c *fiber.Ctx) error {
 	svcName := c.Params("name")
 	eventID := c.Params("id")
 
-	installed, err := dokku.IsPluginInstalledWithRunner(commandRunner, "audit")
+	installed, err := dokku.IsPluginInstalledWithRunner(Runner(c), "audit")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Audit plugin status could not be checked: %v", err),
@@ -417,7 +417,7 @@ func handleServiceAuditEvent(c *fiber.Ctx) error {
 		})
 	}
 
-	linkedApps, err := dokku.GetLinkedApps(commandRunner, svcType, svcName)
+	linkedApps, err := dokku.GetLinkedApps(Runner(c), svcType, svcName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Linked applications could not be retrieved: %v", err),
@@ -442,7 +442,7 @@ func handleServiceAuditEvent(c *fiber.Ctx) error {
 		linkedApps = filtered
 	}
 
-	event, err := dokku.GetAuditEvent(commandRunner, eventID)
+	event, err := dokku.GetAuditEvent(Runner(c), eventID)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Audit event could not be retrieved: %v", err),
@@ -481,7 +481,7 @@ func handleServiceAuditExport(c *fiber.Ctx) error {
 	svcType := c.Params("type")
 	svcName := c.Params("name")
 
-	installed, err := dokku.IsPluginInstalledWithRunner(commandRunner, "audit")
+	installed, err := dokku.IsPluginInstalledWithRunner(Runner(c), "audit")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Audit plugin status could not be checked: %v", err),
@@ -493,7 +493,7 @@ func handleServiceAuditExport(c *fiber.Ctx) error {
 		})
 	}
 
-	linkedApps, err := dokku.GetLinkedApps(commandRunner, svcType, svcName)
+	linkedApps, err := dokku.GetLinkedApps(Runner(c), svcType, svcName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Linked applications could not be retrieved: %v", err),
@@ -530,7 +530,7 @@ func handleServiceAuditExport(c *fiber.Ctx) error {
 	seen := make(map[int]bool)
 	var lastErr error
 	for _, appName := range linkedApps {
-		content, err := dokku.ExportAuditEvents(commandRunner, "json", appName, c.Query("since"), c.Query("until"))
+		content, err := dokku.ExportAuditEvents(Runner(c), "json", appName, c.Query("since"), c.Query("until"))
 		if err != nil {
 			lastErr = err
 			continue
@@ -552,7 +552,7 @@ func handleServiceAuditExport(c *fiber.Ctx) error {
 	}
 
 	// Also include host-level events related to this service
-	hostExport, hostErr := dokku.ExportAuditEvents(commandRunner, "json", "", c.Query("since"), c.Query("until"))
+	hostExport, hostErr := dokku.ExportAuditEvents(Runner(c), "json", "", c.Query("since"), c.Query("until"))
 	if hostErr == nil {
 		var hostEvents []models.AuditEvent
 		if jsonErr := json.Unmarshal([]byte(hostExport), &hostEvents); jsonErr == nil {
@@ -632,7 +632,7 @@ func handleAuditBackup(c *fiber.Ctx) error {
 		return err
 	}
 
-	path, err := dokku.CreateAuditBackup(commandRunner)
+	path, err := dokku.CreateAuditBackup(Runner(c))
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Audit backup could not be created: %v", err),
@@ -650,7 +650,7 @@ func handleAuditVacuum(c *fiber.Ctx) error {
 		return err
 	}
 
-	message, err := dokku.VacuumAudit(commandRunner)
+	message, err := dokku.VacuumAudit(Runner(c))
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Audit vacuum could not be completed: %v", err),
@@ -661,7 +661,7 @@ func handleAuditVacuum(c *fiber.Ctx) error {
 }
 
 func writeAuditExportResponse(c *fiber.Ctx, appName string) error {
-	installed, err := dokku.IsPluginInstalledWithRunner(commandRunner, "audit")
+	installed, err := dokku.IsPluginInstalledWithRunner(Runner(c), "audit")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Audit plugin status could not be checked: %v", err),
@@ -680,7 +680,7 @@ func writeAuditExportResponse(c *fiber.Ctx, appName string) error {
 		})
 	}
 
-	content, err := dokku.ExportAuditEvents(commandRunner, format, appName, c.Query("since"), c.Query("until"))
+	content, err := dokku.ExportAuditEvents(Runner(c), format, appName, c.Query("since"), c.Query("until"))
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": fmt.Sprintf("Audit export could not be created: %v", err),
@@ -743,7 +743,7 @@ func getAllowedAppMapForCurrentUser(c *fiber.Ctx) (map[string]bool, bool, error)
 		return nil, true, nil
 	}
 
-	allApps, err := dokku.GetDokkuApps(commandRunner)
+	allApps, err := dokku.GetDokkuApps(Runner(c))
 	if err != nil {
 		return nil, false, err
 	}

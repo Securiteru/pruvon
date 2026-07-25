@@ -23,6 +23,18 @@ It is not a general-purpose server management panel. Pruvon assumes Dokku, Linux
 - **Docker Visibility**: Inspect containers, images, and host resource usage
 - **Operational Tools**: Manage SSH keys, templates, users, and related Dokku tasks
 
+## Fork notes (Securiteru)
+
+This fork adds **multi-host Dokku control** and **cmdcenter-style telemetry**:
+
+- Configure multiple hosts under `hosts:` in `pruvon.yml` (`mode: local` or `mode: ssh`)
+- Switch hosts from the sidebar; selection is stored in the `pruvon_host` cookie
+- `GET /api/hosts`, `POST /api/hosts/:id/select`, `GET /api/telemetry[/:id]`
+- SSH runners use the system `ssh` binary (Tailscale + agent keys)
+- Empty/omitted `hosts` keeps upstream single-host behavior (implicit `local`)
+
+See [docs/multi-host.md](docs/multi-host.md) for SceneXtras agent-helper + dokku-prod setup.
+
 ## Requirements
 
 - A Linux host with Dokku already installed

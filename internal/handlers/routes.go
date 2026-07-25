@@ -38,8 +38,10 @@ func setupPublicRoutes(app *fiber.App) {
 
 // setupAuthenticatedRoutes configures routes that require authentication
 func setupAuthenticatedRoutes(app *fiber.App, cfg *config.Config, deps *appdeps.Dependencies) {
-	// Apply authentication middleware
 	app.Use(middleware.Auth())
+	if deps != nil && deps.HostRegistry != nil {
+		app.Use(middleware.HostMiddleware(deps.HostRegistry))
+	}
 	app.Get("/logout", web.HandleLogout)
 
 	// Setup API and WebSocket routes

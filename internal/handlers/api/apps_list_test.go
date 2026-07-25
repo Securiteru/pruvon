@@ -2,12 +2,14 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/pruvon/pruvon/internal/config"
 	"github.com/pruvon/pruvon/internal/dokku"
+	"github.com/pruvon/pruvon/internal/hosts"
 	"github.com/pruvon/pruvon/internal/middleware"
 	appsvc "github.com/pruvon/pruvon/internal/services/apps"
 
@@ -93,6 +95,56 @@ func TestHandleAppsListAllowsScopedServiceUserAndReturnsEmptyFilteredSet(t *test
 	}
 	decodeAppsListResponse(t, resp, &payload)
 	assert.Empty(t, payload.Apps)
+}
+
+func TestHandleAppsListReturns503ForTelemetryOnlyHost(t *testing.T) {
+	runner := &dokku.MockCommandRunner{
+		OutputMap: map[string]string{},
+		ErrorMap: map[string]error{
+			"dokku apps:list": fmt.Errorf(`host "agent-helper" is telemetry-only (Dokku control disabled)`),
+		},
+	}
+
+	cfg := &config.Config{Users: []config.User{{
+		Username: "admin",
+		Role:     config.RoleAdmin,
+	}}}
+	originalConfig := config.GetConfig()
+	config.UpdateConfig(cfg)
+	t.Cleanup(func() { config.UpdateConfig(originalConfig) })
+
+	originalRunner := commandRunner
+	commandRunner = runner
+	t.Cleanup(func() { commandRunner = originalRunner })
+	originalAppService := appService
+	appService = appsvc.NewService(runner)
+	t.Cleanup(func() { appService = originalAppService })
+
+	app := fiber.New()
+	registerAppsListTestLoginRoute(app)
+	app.Use(config.ConfigMiddleware(cfg))
+	app.Use(middleware.Auth())
+	app.Use(func(c *fiber.Ctx) error {
+		hosts.WithHostLocals(c, hosts.Host{
+			ID:      "agent-helper",
+			Name:    "agent-helper",
+			Mode:    hosts.ModeSSH,
+			Enabled: true,
+			Control: false,
+		}, runner)
+		return c.Next()
+	})
+	SetupAppsRoutes(app)
+
+	resp := performAppsListRequest(t, app, "/api/apps/list", loginAppsUser(t, app, "admin", config.RoleAdmin))
+	require.Equal(t, fiber.StatusServiceUnavailable, resp.StatusCode)
+
+	var payload struct {
+		Error string `json:"error"`
+	}
+	decodeAppsListResponse(t, resp, &payload)
+	assert.Contains(t, payload.Error, `host "agent-helper" is telemetry-only`)
+	assert.NotContains(t, payload.Error, "Application list could not be retrieved")
 }
 
 func newAppsListTestApp(t *testing.T, cfg *config.Config, runner dokku.CommandRunner) *fiber.App {
