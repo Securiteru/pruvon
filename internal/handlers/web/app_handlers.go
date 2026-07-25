@@ -7,6 +7,7 @@ import (
 
 	"github.com/pruvon/pruvon/internal/config"
 	"github.com/pruvon/pruvon/internal/dokku"
+	"github.com/pruvon/pruvon/internal/hosts"
 	"github.com/pruvon/pruvon/internal/middleware"
 	"github.com/pruvon/pruvon/internal/templates"
 
@@ -37,6 +38,13 @@ func HandleDashboard(c *fiber.Ctx) error {
 
 // HandleApps handles the apps listing page
 func HandleApps(c *fiber.Ctx) error {
+	if h, ok := hosts.HostFromCtx(c); ok && !h.Control {
+		return fiber.NewError(
+			fiber.StatusServiceUnavailable,
+			fmt.Sprintf("Host %q is telemetry-only (Dokku control disabled). Switch to a control-enabled host to manage apps.", h.Name),
+		)
+	}
+
 	// Get apps list
 	apps, err := dokku.GetDokkuApps(Runner(c))
 	if err != nil {

@@ -676,6 +676,9 @@ func handleAppCheck(c *fiber.Ctx) error {
 }
 
 func handleAppsList(c *fiber.Ctx) error {
+	if err := rejectTelemetryOnlyHost(c); err != nil {
+		return err
+	}
 	allApps, err := AppService(c).ListApps()
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -707,6 +710,9 @@ func handleAppsList(c *fiber.Ctx) error {
 }
 
 func handleAppsListDetailed(c *fiber.Ctx) error {
+	if err := rejectTelemetryOnlyHost(c); err != nil {
+		return err
+	}
 	allApps, err := dokku.GetDokkuApps(Runner(c))
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{

@@ -1,6 +1,8 @@
 package api
 
 import (
+	"fmt"
+
 	"github.com/pruvon/pruvon/internal/appdeps"
 	"github.com/pruvon/pruvon/internal/dokku"
 	"github.com/pruvon/pruvon/internal/hosts"
@@ -48,4 +50,15 @@ func AppService(c *fiber.Ctx) *appsvc.Service {
 // HostRegistry returns the shared host registry (may be nil before init).
 func HostRegistry() *hosts.Registry {
 	return hostRegistry
+}
+
+// rejectTelemetryOnlyHost returns a 503 when the selected host has control disabled.
+func rejectTelemetryOnlyHost(c *fiber.Ctx) error {
+	h, ok := hosts.HostFromCtx(c)
+	if !ok || h.Control {
+		return nil
+	}
+	return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+		"error": fmt.Sprintf("host %q is telemetry-only (Dokku control disabled)", h.ID),
+	})
 }
