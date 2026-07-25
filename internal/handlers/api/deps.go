@@ -52,13 +52,16 @@ func HostRegistry() *hosts.Registry {
 	return hostRegistry
 }
 
-// rejectTelemetryOnlyHost returns a 503 when the selected host has control disabled.
-func rejectTelemetryOnlyHost(c *fiber.Ctx) error {
+// rejectTelemetryOnlyHost writes 503 JSON and returns true when host is telemetry-only.
+// Callers must return nil when true: Fiber JSON() succeeds with nil error, so an error
+// check would continue the handler and let ListApps overwrite the 503 with a 500.
+func rejectTelemetryOnlyHost(c *fiber.Ctx) bool {
 	h, ok := hosts.HostFromCtx(c)
 	if !ok || h.Control {
-		return nil
+		return false
 	}
-	return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+	_ = c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
 		"error": fmt.Sprintf("host %q is telemetry-only (Dokku control disabled)", h.ID),
 	})
+	return true
 }
