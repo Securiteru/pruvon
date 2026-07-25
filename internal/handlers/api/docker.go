@@ -45,9 +45,17 @@ func handleDockerPrune(c *fiber.Ctx) error {
 	return c.SendStatus(fiber.StatusOK)
 }
 
-// handleListContainers lists all Docker containers with detailed information
+// dockerPSRow matches fields from `docker ps -a --format {{json .}}`.
+type dockerPSRow struct {
+	ID      string `json:"ID"`
+	Image   string `json:"Image"`
+	Command string `json:"Command"`
+	Status  string `json:"Status"`
+	Ports   string `json:"Ports"`
+	Names   string `json:"Names"`
+}
+
 func handleListContainers(c *fiber.Ctx) error {
-	// Use a more detailed format to get all container information
 	output, err := Runner(c).RunCommand("docker", "ps", "-a", "--format", "{{json .}}")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -55,7 +63,6 @@ func handleListContainers(c *fiber.Ctx) error {
 		})
 	}
 
-	// Parse the output
 	lines := strings.Split(strings.TrimSpace(output), "\n")
 	containers := make([]models.Container, 0, len(lines))
 
@@ -64,63 +71,28 @@ func handleListContainers(c *fiber.Ctx) error {
 			continue
 		}
 
-		var container models.Container
-		if err := json.Unmarshal([]byte(line), &container); err != nil {
+		var row dockerPSRow
+		if err := json.Unmarshal([]byte(line), &row); err != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 				"error": fmt.Sprintf("Failed to parse container information: %v", err),
 			})
 		}
 
-		// Get additional port details if ports are present
-		if container.Ports != "" && container.Ports != "N/A" {
-			// Get full container details to ensure we have all information
-			detailOutput, err := Runner(c).RunCommand("docker", "inspect", "--format", "{{json .}}", container.ID)
-			if err == nil {
-				var containerDetail map[string]interface{}
-				if err := json.Unmarshal([]byte(detailOutput), &containerDetail); err == nil {
-					// Extract container name (remove leading slash)
-					if name, ok := containerDetail["Name"].(string); ok && name != "" {
-						container.Name = strings.TrimPrefix(name, "/")
-					}
-
-					// Extract network ports with binding details
-					if networkSettings, ok := containerDetail["NetworkSettings"].(map[string]interface{}); ok {
-						if ports, ok := networkSettings["Ports"].(map[string]interface{}); ok {
-							portDetails := make([]string, 0)
-							for containerPort, bindings := range ports {
-								if bindings != nil {
-									if bindingsArray, ok := bindings.([]interface{}); ok && len(bindingsArray) > 0 {
-										for _, binding := range bindingsArray {
-											if bindingMap, ok := binding.(map[string]interface{}); ok {
-												hostIP := bindingMap["HostIp"].(string)
-												if hostIP == "0.0.0.0" || hostIP == "" {
-													hostIP = "*"
-												}
-												hostPort := bindingMap["HostPort"].(string)
-												portDetails = append(portDetails, fmt.Sprintf("%s:%s->%s", hostIP, hostPort, containerPort))
-											}
-										}
-									}
-								} else {
-									// For exposed ports (not published), show as 0.0.0.0:port
-									portParts := strings.Split(containerPort, "/")
-									if len(portParts) > 0 {
-										portNumber := portParts[0]
-										portDetails = append(portDetails, fmt.Sprintf("0.0.0.0:%s->%s", portNumber, containerPort))
-									} else {
-										portDetails = append(portDetails, containerPort)
-									}
-								}
-							}
-							if len(portDetails) > 0 {
-								container.PortDetails = strings.Join(portDetails, ", ")
-							}
-						}
-					}
-				}
-			}
+		name := strings.TrimSpace(row.Names)
+		if i := strings.IndexByte(name, ','); i >= 0 {
+			name = name[:i]
 		}
+		name = strings.TrimPrefix(name, "/")
 
+		container := models.Container{
+			ID:          row.ID,
+			Image:       row.Image,
+			Command:     row.Command,
+			Status:      row.Status,
+			Ports:       row.Ports,
+			PortDetails: row.Ports,
+			Name:        name,
+		}
 		containers = append(containers, container)
 	}
 
