@@ -24,15 +24,23 @@ import (
 )
 
 func SearchLogs(params models.LogSearchParams) (models.LogSearchResult, error) {
-	logFile := "/var/log/pruvon/activity.log"
+	logFile := activityLogPath()
 	result := models.LogSearchResult{
 		Page:    params.Page,
 		PerPage: params.PerPage,
 	}
 
-	// Open log file
 	file, err := os.Open(logFile)
 	if err != nil {
+		if os.IsNotExist(err) {
+			_ = os.MkdirAll(filepath.Dir(logFile), 0755)
+			if params.Page < 1 {
+				result.Page = 1
+			}
+			result.TotalPages = 1
+			result.Logs = []models.ActivityLog{}
+			return result, nil
+		}
 		return result, err
 	}
 	defer file.Close()
@@ -109,16 +117,24 @@ func SearchLogs(params models.LogSearchParams) (models.LogSearchResult, error) {
 
 var logMutex sync.Mutex
 
-// LogActivity logs an activity to the activity log file
+var activityLogFile = "/var/log/pruvon/activity.log"
+
+func activityLogPath() string {
+	return activityLogFile
+}
+
+func SetActivityLogPath(path string) {
+	activityLogFile = path
+}
+
 func LogActivity(log models.ActivityLog) error {
 	logMutex.Lock()
 	defer logMutex.Unlock()
 
-	logFile := "/var/log/pruvon/activity.log"
+	logFile := activityLogPath()
 
-	// Ensure directory exists
 	if err := os.MkdirAll(filepath.Dir(logFile), 0755); err != nil {
-		return err
+		return fmt.Errorf("create activity log dir: %w", err)
 	}
 
 	// Open log file in append mode

@@ -13,12 +13,28 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestSearchLogs(t *testing.T) {
-	// Create a temporary log file for testing
+func TestSearchLogs_MissingFileReturnsEmpty(t *testing.T) {
+	tempDir := t.TempDir()
+	logFile := filepath.Join(tempDir, "nested", "activity.log")
+	prev := activityLogPath()
+	SetActivityLogPath(logFile)
+	t.Cleanup(func() { SetActivityLogPath(prev) })
+
+	result, err := SearchLogs(models.LogSearchParams{Page: 1, PerPage: 20})
+	require.NoError(t, err)
+	assert.Equal(t, 1, result.Page)
+	assert.Equal(t, 1, result.TotalPages)
+	assert.Equal(t, 0, result.TotalLogs)
+	assert.Empty(t, result.Logs)
+}
+
+func TestSearchLogs_ReadsEntries(t *testing.T) {
 	tempDir := t.TempDir()
 	logFile := filepath.Join(tempDir, "activity.log")
+	prev := activityLogPath()
+	SetActivityLogPath(logFile)
+	t.Cleanup(func() { SetActivityLogPath(prev) })
 
-	// Create test log entries
 	testTime1, _ := time.Parse(time.RFC3339, "2023-01-01T10:00:00Z")
 	testTime2, _ := time.Parse(time.RFC3339, "2023-01-01T11:00:00Z")
 	testLogs := []models.ActivityLog{
@@ -43,32 +59,50 @@ func TestSearchLogs(t *testing.T) {
 			Action:     "app_create",
 			Method:     "POST",
 			Route:      "/api/apps",
-			Parameters: []byte("{\"name\":\"testapp\"}"),
+			Parameters: []byte(`{"name":"testapp"}`),
 			StatusCode: 201,
 		},
 	}
 
-	// Write test logs to file
 	file, err := os.Create(logFile)
 	require.NoError(t, err)
-	defer file.Close()
-
 	for _, log := range testLogs {
 		logJSON, err := json.Marshal(log)
 		require.NoError(t, err)
 		_, err = file.Write(append(logJSON, '\n'))
 		require.NoError(t, err)
 	}
+	require.NoError(t, file.Close())
 
-	// Note: SearchLogs uses hardcoded path, so we skip this test for now
-	// In production, we'd refactor to accept log file path as parameter
-	t.Skip("SearchLogs uses hardcoded path, needs refactoring for testability")
+	result, err := SearchLogs(models.LogSearchParams{Page: 1, PerPage: 20})
+	require.NoError(t, err)
+	assert.Equal(t, 2, result.TotalLogs)
+	require.Len(t, result.Logs, 2)
+	assert.Equal(t, "app_create", result.Logs[0].Action)
+	assert.Equal(t, "login", result.Logs[1].Action)
 }
 
-func TestLogActivity(t *testing.T) {
-	// Note: LogActivity uses hardcoded path, so we skip this test for now
-	// In production, we'd refactor to accept log file path as parameter
-	t.Skip("LogActivity uses hardcoded path, needs refactoring for testability")
+func TestLogActivity_CreatesParentDir(t *testing.T) {
+	tempDir := t.TempDir()
+	logFile := filepath.Join(tempDir, "pruvon", "activity.log")
+	prev := activityLogPath()
+	SetActivityLogPath(logFile)
+	t.Cleanup(func() { SetActivityLogPath(prev) })
+
+	err := LogActivity(models.ActivityLog{
+		Time:      time.Now(),
+		RequestID: "req-create-dir",
+		User:      "tester",
+		Action:    "test_write",
+		Method:    "GET",
+		Route:     "/api/logs",
+	})
+	require.NoError(t, err)
+
+	info, err := os.Stat(logFile)
+	require.NoError(t, err)
+	assert.False(t, info.IsDir())
+	assert.Greater(t, info.Size(), int64(0))
 }
 
 func TestGetLogTail(t *testing.T) {
