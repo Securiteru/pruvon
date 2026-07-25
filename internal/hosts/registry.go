@@ -37,6 +37,7 @@ func NewRegistry(cfg *config.Config) (*Registry, error) {
 			Name:    "Local",
 			Mode:    ModeLocal,
 			Enabled: true,
+			Control: true,
 		}
 		r.hosts[h.ID] = h
 		r.order = []string{h.ID}
@@ -89,6 +90,10 @@ func hostFromConfig(hc config.HostConfig, index int) (Host, error) {
 	if hc.Enabled != nil {
 		enabled = *hc.Enabled
 	}
+	control := true
+	if hc.Control != nil {
+		control = *hc.Control
+	}
 
 	h := Host{
 		ID:           id,
@@ -101,6 +106,7 @@ func hostFromConfig(hc config.HostConfig, index int) (Host, error) {
 		SSHOpts:      append([]string(nil), hc.SSHOpts...),
 		TelemetryURL: strings.TrimSpace(hc.TelemetryURL),
 		Enabled:      enabled,
+		Control:      control,
 	}
 
 	if h.Mode == ModeSSH {
@@ -119,6 +125,9 @@ func hostFromConfig(hc config.HostConfig, index int) (Host, error) {
 }
 
 func runnerFor(h Host) execpkg.CommandRunner {
+	if !h.Control {
+		return newNoControlRunner(h.ID)
+	}
 	switch h.Mode {
 	case ModeSSH:
 		return NewSSHRunner(h)
@@ -156,7 +165,7 @@ func (r *Registry) Default() Host {
 	if len(r.order) > 0 {
 		return r.hosts[r.order[0]]
 	}
-	return Host{ID: "local", Name: "Local", Mode: ModeLocal, Enabled: true}
+	return Host{ID: "local", Name: "Local", Mode: ModeLocal, Enabled: true, Control: true}
 }
 
 // DefaultID returns the default host id.

@@ -53,6 +53,9 @@ type HostConfig struct {
 	TelemetryURL string   `yaml:"telemetry_url,omitempty" json:"telemetry_url,omitempty"`
 	// Enabled defaults to true when omitted (nil pointer).
 	Enabled *bool `yaml:"enabled,omitempty" json:"enabled,omitempty"`
+	// Control enables Dokku/docker command execution. Defaults to true when omitted.
+	// Set false for telemetry-only hosts (SSH broken or intentionally read-only).
+	Control *bool `yaml:"control,omitempty" json:"control,omitempty"`
 }
 
 // User is the canonical persisted and runtime user model.

@@ -18,7 +18,7 @@ func TestNewRegistry_EmptyConfigCreatesLocal(t *testing.T) {
 	if len(list) != 1 {
 		t.Fatalf("expected 1 host, got %d", len(list))
 	}
-	if list[0].ID != "local" || list[0].Mode != ModeLocal {
+	if list[0].ID != "local" || list[0].Mode != ModeLocal || !list[0].Control {
 		t.Fatalf("unexpected default host: %+v", list[0])
 	}
 	def := reg.Default()
@@ -159,11 +159,82 @@ func TestHost_Public(t *testing.T) {
 	h := Host{
 		ID: "x", Name: "X", Mode: ModeSSH,
 		SSHUser: "u", SSHHost: "h", SSHKeyPath: "/secret/key",
-		Enabled: true,
+		Enabled: true, Control: true,
 	}
 	p := h.Public()
-	if p.ID != "x" || p.Name != "X" || p.Mode != ModeSSH || !p.Enabled {
+	if p.ID != "x" || p.Name != "X" || p.Mode != ModeSSH || !p.Enabled || !p.Control {
 		t.Fatalf("public view wrong: %+v", p)
+	}
+}
+
+func TestHost_Public_ControlFalse(t *testing.T) {
+	h := Host{
+		ID: "agent-helper", Name: "Agent Helper", Mode: ModeSSH,
+		Enabled: true, Control: false,
+	}
+	p := h.Public()
+	if p.Control {
+		t.Fatalf("expected control=false in public view, got %+v", p)
+	}
+}
+
+func TestNewRegistry_ControlDefaultsTrue(t *testing.T) {
+	cfg := &config.Config{
+		Hosts: []config.HostConfig{
+			{ID: "a", Mode: "local"},
+		},
+	}
+	reg, err := NewRegistry(cfg)
+	if err != nil {
+		t.Fatalf("NewRegistry: %v", err)
+	}
+	h, ok := reg.Get("a")
+	if !ok {
+		t.Fatal("host a missing")
+	}
+	if !h.Control {
+		t.Fatal("control should default to true when omitted")
+	}
+	if !h.Public().Control {
+		t.Fatal("public view control should default to true")
+	}
+}
+
+func TestNewRegistry_ControlFalse_RunnerRejects(t *testing.T) {
+	control := false
+	cfg := &config.Config{
+		Hosts: []config.HostConfig{
+			{
+				ID:      "agent-helper",
+				Mode:    "ssh",
+				SSHHost: "100.73.253.25",
+				Control: &control,
+			},
+		},
+	}
+	reg, err := NewRegistry(cfg)
+	if err != nil {
+		t.Fatalf("NewRegistry: %v", err)
+	}
+	h, ok := reg.Get("agent-helper")
+	if !ok || h.Control {
+		t.Fatalf("expected control=false host, got %+v ok=%v", h, ok)
+	}
+	runner := reg.Runner("agent-helper")
+	if runner == nil {
+		t.Fatal("Runner is nil")
+	}
+	_, err = runner.RunCommand("dokku", "apps:list")
+	if err == nil {
+		t.Fatal("expected telemetry-only runner error")
+	}
+	want := `host "agent-helper" is telemetry-only (Dokku control disabled)`
+	if err.Error() != want {
+		t.Fatalf("error = %q, want %q", err.Error(), want)
+	}
+	_, err = runner.StartPTY("dokku", "apps:list")
+	if err == nil || err.Error() != want {
+		t.Fatalf("StartPTY error = %v, want %q", err, want)
 	}
 }
 
